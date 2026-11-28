@@ -568,6 +568,7 @@ export type Database = {
         Row: {
           answers: Json;
           body: string;
+          budget_eur: number | null;
           business_id: string | null;
           city_id: number;
           closed_at: string | null;
@@ -583,6 +584,7 @@ export type Database = {
         Insert: {
           answers?: Json;
           body: string;
+          budget_eur?: number | null;
           business_id?: string | null;
           city_id: number;
           closed_at?: string | null;
@@ -598,6 +600,7 @@ export type Database = {
         Update: {
           answers?: Json;
           body?: string;
+          budget_eur?: number | null;
           business_id?: string | null;
           city_id?: number;
           closed_at?: string | null;
@@ -681,6 +684,49 @@ export type Database = {
           },
           {
             foreignKeyName: "inquiry_reveals_inquiry_id_fkey";
+            columns: ["inquiry_id"];
+            isOneToOne: false;
+            referencedRelation: "inquiries";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      inquiry_responses: {
+        Row: {
+          body: string;
+          business_id: string;
+          created_at: string;
+          inquiry_id: string;
+        };
+        Insert: {
+          body: string;
+          business_id: string;
+          created_at?: string;
+          inquiry_id: string;
+        };
+        Update: {
+          body?: string;
+          business_id?: string;
+          created_at?: string;
+          inquiry_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "inquiry_responses_business_id_fkey";
+            columns: ["business_id"];
+            isOneToOne: false;
+            referencedRelation: "business_contact_channels";
+            referencedColumns: ["business_id"];
+          },
+          {
+            foreignKeyName: "inquiry_responses_business_id_fkey";
+            columns: ["business_id"];
+            isOneToOne: false;
+            referencedRelation: "businesses";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "inquiry_responses_inquiry_id_fkey";
             columns: ["inquiry_id"];
             isOneToOne: false;
             referencedRelation: "inquiries";
@@ -1420,10 +1466,43 @@ export type Database = {
           },
         ];
       };
+      public_inquiries: {
+        Row: {
+          body: string | null;
+          budget_eur: number | null;
+          city_id: number | null;
+          created_at: string | null;
+          id: string | null;
+          preferred_time: string | null;
+          response_count: number | null;
+          service_id: number | null;
+          urgent: boolean | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "inquiries_city_id_fkey";
+            columns: ["city_id"];
+            isOneToOne: false;
+            referencedRelation: "cities";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "inquiries_service_id_fkey";
+            columns: ["service_id"];
+            isOneToOne: false;
+            referencedRelation: "services";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
     };
     Functions: {
       can_see_inquiry: { Args: { p_inquiry_id: string }; Returns: boolean };
       immutable_unaccent: { Args: { "": string }; Returns: string };
+      is_inquiry_author: {
+        Args: { p_inquiry_id: string };
+        Returns: boolean;
+      };
       inquiry_matches_business: {
         Args: { p_business_id: string; p_inquiry_id: string };
         Returns: boolean;
@@ -1452,6 +1531,10 @@ export type Database = {
           name: string;
           phone: string;
         }[];
+      };
+      respond_to_inquiry: {
+        Args: { p_body: string; p_business_id: string; p_inquiry_id: string };
+        Returns: string;
       };
       search_business_ids: {
         Args: { max_results?: number; q: string };

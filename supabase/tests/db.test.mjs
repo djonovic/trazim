@@ -928,6 +928,203 @@ check(
 await newInquiry(pg);
 await newInquiry(pg);
 check("inquiry rate limit (5 a day)", await fails(newInquiry(pg)));
+
+// --- Public board and replies (inserts below run as superuser, so the daily cap stays) ---
+const board = (
+  await one(
+    `insert into inquiries (user_id, service_id, city_id, body, phone, budget_eur, preferred_time, status)
+     values ($1, $2, $3, 'Treba krecenje dnevne sobe, oko 40 kvadrata.', '+38267111222', 80, 'this_week', 'approved')
+     returning id`,
+    [customer, plumber, pg],
+  )
+).id;
+const publicRow = await as("anon", null, () =>
+  one(`select * from public_inquiries where id=$1`, [board]),
+);
+check(
+  "open inquiry is on the public board without the phone or the seeker",
+  publicRow?.body?.includes("krecenje") &&
+    publicRow.budget_eur === 80 &&
+    publicRow.preferred_time === "this_week" &&
+    publicRow.response_count === 0 &&
+    publicRow.phone === undefined &&
+    publicRow.user_id === undefined,
+);
+check(
+  "anon can't read inquiries or a column the view doesn't have",
+  (await fails(
+    as("anon", null, () =>
+      db.query(`select id from inquiries where id=$1`, [board]),
+    ),
+  )) &&
+    (await fails(
+      as("anon", null, () => db.query(`select phone from public_inquiries`)),
+    )) &&
+    (await fails(
+      as("anon", null, () => db.query(`select user_id from public_inquiries`)),
+    )),
+);
+check(
+  "direct and closed inquiries stay off the board",
+  (
+    await as("anon", null, () =>
+      db.query(`select id from public_inquiries where id in ($1, $2)`, [
+        direct,
+        inqOld,
+      ]),
+    )
+  ).rows.length === 0,
+);
+const stale = (
+  await one(
+    `insert into inquiries (user_id, service_id, city_id, body, status, created_at)
+     values ($1, $2, $3, 'Stari upit koji je istekao prije mjesec.', 'approved', now() - interval '31 days')
+     returning id`,
+    [customer, plumber, pg],
+  )
+).id;
+check(
+  "inquiry older than 30 days leaves the board",
+  (
+    await as("anon", null, () =>
+      db.query(`select id from public_inquiries where id=$1`, [stale]),
+    )
+  ).rows.length === 0,
+);
+await db.query(`update inquiries set status='rejected' where id=$1`, [inqNk]);
+check(
+  "rejected inquiry is not on the public board",
+  (
+    await as("anon", null, () =>
+      db.query(`select id from public_inquiries where id=$1`, [inqNk]),
+    )
+  ).rows.length === 0,
+);
+check(
+  "matching business can reply once",
+  !(await fails(
+    as("authenticated", owner, () =>
+      db.query(`select respond_to_inquiry($1, $2, $3)`, [
+        board,
+        biz,
+        "Mogu sutra ujutru, dolazim sa alatom.",
+      ]),
+    ),
+  )) &&
+    (
+      await as("authenticated", customer, () =>
+        db.query(`select body from inquiry_responses where inquiry_id=$1`, [
+          board,
+        ]),
+      )
+    ).rows[0]?.body?.startsWith("Mogu") &&
+    (
+      await as("authenticated", owner, () =>
+        db.query(`select body from inquiry_responses where inquiry_id=$1`, [
+          board,
+        ]),
+      )
+    ).rows.length === 1,
+);
+check(
+  "other users don't read the reply",
+  (
+    await as("authenticated", user2, () =>
+      db.query(`select body from inquiry_responses where inquiry_id=$1`, [
+        board,
+      ]),
+    )
+  ).rows.length === 0,
+);
+check(
+  "a second reply is refused",
+  await fails(
+    as("authenticated", owner, () =>
+      db.query(`select respond_to_inquiry($1, $2, $3)`, [
+        board,
+        biz,
+        "Drugi odgovor ne treba da prodje.",
+      ]),
+    ),
+  ),
+);
+check(
+  "non-matching user can't reply",
+  await fails(
+    as("authenticated", user2, () =>
+      db.query(`select respond_to_inquiry($1, $2, $3)`, [
+        board,
+        biz,
+        "Tudji biznis ne odgovara.",
+      ]),
+    ),
+  ),
+);
+check(
+  "reply shorter than 10 characters is refused",
+  await fails(
+    as("authenticated", owner, () =>
+      db.query(`select respond_to_inquiry($1, $2, $3)`, [inq, biz, "kratko"]),
+    ),
+  ),
+);
+check(
+  "anon doesn't read replies and can't call respond_to_inquiry",
+  (
+    await as("anon", null, () =>
+      db.query(`select inquiry_id from inquiry_responses where inquiry_id=$1`, [
+        board,
+      ]),
+    )
+  ).rows.length === 0 &&
+    (await fails(
+      as("anon", null, () =>
+        db.query(`select respond_to_inquiry($1, $2, $3)`, [
+          inq,
+          biz,
+          "Anon ne moze da odgovori.",
+        ]),
+      ),
+    )),
+);
+check(
+  "public board counts the reply and still hides the phone",
+  (
+    await as("anon", null, () =>
+      one(`select response_count from public_inquiries where id=$1`, [board]),
+    )
+  ).response_count === 1 &&
+    (await fails(
+      as("authenticated", owner, () =>
+        db.query(`select phone from inquiries where id=$1`, [board]),
+      ),
+    )),
+);
+await as("authenticated", customer, () =>
+  db.query(`update inquiries set budget_eur=10 where id=$1`, [board]),
+);
+check(
+  "author can't rewrite the budget",
+  (await one(`select budget_eur from inquiries where id=$1`, [board]))
+    .budget_eur === 80,
+);
+check(
+  "budget outside 1..100000 is rejected",
+  await fails(
+    db.query(`update inquiries set budget_eur=0 where id=$1`, [board]),
+  ),
+);
+check(
+  "a business can't insert a reply except through respond_to_inquiry",
+  await fails(
+    as("authenticated", owner, () =>
+      db.query(
+        `insert into inquiry_responses (inquiry_id, business_id, body) values ($1, $2, 'Direktno ne smije')`,
+        [inq, biz],
+      ),
+    ),
+  ),
+);
 check(
   "author can't create a pending/other-user inquiry",
   await fails(

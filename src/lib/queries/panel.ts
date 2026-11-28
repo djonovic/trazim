@@ -95,23 +95,29 @@ export type OwnedBusiness = NonNullable<
 export async function listRecentInquiries(businessId: string) {
   const supabase = await createClient();
   const since = new Date(Date.now() - 30 * 86400_000).toISOString();
-  const [{ data: rows }, { data: reveals }] = await Promise.all([
-    supabase
-      .from("inquiries")
-      .select(
-        "id, service_id, city_id, body, urgent, preferred_time, created_at, business_id",
-      )
-      .eq("status", "approved")
-      .gte("created_at", since)
-      .order("created_at", { ascending: false })
-      .limit(100),
-    supabase
-      .from("inquiry_reveals")
-      .select("inquiry_id")
-      .eq("business_id", businessId),
-  ]);
+  const [{ data: rows }, { data: reveals }, { data: replies }] =
+    await Promise.all([
+      supabase
+        .from("inquiries")
+        .select(
+          "id, service_id, city_id, body, urgent, preferred_time, budget_eur, created_at, business_id",
+        )
+        .eq("status", "approved")
+        .gte("created_at", since)
+        .order("created_at", { ascending: false })
+        .limit(100),
+      supabase
+        .from("inquiry_reveals")
+        .select("inquiry_id")
+        .eq("business_id", businessId),
+      supabase
+        .from("inquiry_responses")
+        .select("inquiry_id, body, created_at")
+        .eq("business_id", businessId),
+    ]);
   return {
     rows: rows ?? [],
     reveals: (reveals ?? []).map((r) => r.inquiry_id),
+    replies: replies ?? [],
   };
 }

@@ -2,6 +2,7 @@ import type { MetadataRoute } from "next";
 import { getPathname } from "@/i18n/navigation";
 import { hreflang, routing, type Locale } from "@/i18n/routing";
 import { siteUrl } from "@/lib/env";
+import { listPublicInquiryKeys } from "@/lib/queries/inquiries";
 import { getAllPriceStats } from "@/lib/queries/prices";
 import { getTaxonomy, serviceSlug, type City } from "@/lib/queries/taxonomy";
 import { getIndexability } from "@/lib/seo/indexable";
@@ -23,6 +24,7 @@ export const SITEMAP_IDS = [
   "listings",
   "profiles",
   "prices",
+  "jobs",
 ] as const;
 type SitemapId = (typeof SITEMAP_IDS)[number];
 
@@ -103,6 +105,7 @@ export default async function sitemap(props: {
       const pages: Href[] = [
         "/",
         "/usluge",
+        "/poslovi",
         "/gradovi",
         "/cijene",
         "/statistika",
@@ -229,6 +232,55 @@ export default async function sitemap(props: {
           },
         }));
       });
+    }
+
+    case "jobs": {
+      const keys = await listPublicInquiryKeys();
+      const serviceIds = new Set(keys.map((k) => k.service_id));
+      const pairs = new Map<string, string | null>();
+      for (const key of keys) {
+        const pair = `${key.service_id}:${key.city_id}`;
+        const prev = pairs.get(pair);
+        if (!prev || (key.created_at && key.created_at > prev))
+          pairs.set(pair, key.created_at);
+        const city = cities.find((c) => c.id === key.city_id);
+        if (city?.parent_city_id) {
+          const parent = `${key.service_id}:${city.parent_city_id}`;
+          const parentPrev = pairs.get(parent);
+          if (!parentPrev || (key.created_at && key.created_at > parentPrev))
+            pairs.set(parent, key.created_at);
+        }
+      }
+      const servicePages = services.flatMap((service) => {
+        if (!serviceIds.has(service.id)) return [];
+        const dates = keys
+          .filter((k) => k.service_id === service.id && k.created_at)
+          .map((k) => k.created_at!);
+        return localized(
+          (locale) => ({
+            pathname: "/poslovi/[service]",
+            params: { service: serviceSlug(service, locale) },
+          }),
+          { lastModified: latest(dates) },
+        );
+      });
+      const cityPages = [...pairs].flatMap(([pair, created]) => {
+        const [serviceId, cityId] = pair.split(":").map(Number);
+        const service = services.find((s) => s.id === serviceId);
+        const city = cities.find((c) => c.id === cityId);
+        if (!service || !city) return [];
+        return localized(
+          (locale) => ({
+            pathname: "/poslovi/[service]/[city]",
+            params: {
+              service: serviceSlug(service, locale),
+              city: city.slug,
+            },
+          }),
+          created ? { lastModified: new Date(created) } : {},
+        );
+      });
+      return [...servicePages, ...cityPages];
     }
   }
   return [];

@@ -13,6 +13,7 @@ export async function SiteFooter() {
       title: t("forUsers"),
       links: [
         [t("services"), "/usluge"],
+        [t("jobs"), "/poslovi"],
         [t("cities"), "/gradovi"],
         [t("prices"), "/cijene"],
         [t("statistics"), "/statistika"],

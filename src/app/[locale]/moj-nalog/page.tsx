@@ -3,6 +3,7 @@ import { getTranslations, setRequestLocale } from "next-intl/server";
 import { NameForm } from "@/components/auth/name-form";
 import { SetAlternates } from "@/components/layout/alternates";
 import { Stars } from "@/components/business/review-list";
+import { ContactButtons } from "@/components/business/contact-buttons";
 import { CloseInquiryButton } from "@/components/inquiries/close-inquiry-button";
 import { Link, getPathname } from "@/i18n/navigation";
 import type { Locale } from "@/i18n/routing";
@@ -61,7 +62,9 @@ export default async function AccountPage({
     supabase
       .from("inquiries")
       .select(
-        "id, service_id, city_id, body, status, created_at, inquiry_reveals(business_id)",
+        `id, service_id, city_id, body, status, created_at, budget_eur, preferred_time,
+         inquiry_reveals(business_id),
+         inquiry_responses(body, created_at, business_id, businesses(name, slug, status, website, instagram))`,
       )
       .eq("user_id", user.id)
       .order("created_at", { ascending: false })
@@ -69,6 +72,22 @@ export default async function AccountPage({
     getTaxonomy(),
   ]);
   const ti = await getTranslations({ locale, namespace: "Inquiry" });
+  const responseBusinessIds = [
+    ...new Set(
+      (inquiries ?? []).flatMap((i) =>
+        i.inquiry_responses.map((r) => r.business_id),
+      ),
+    ),
+  ];
+  const { data: channels } = responseBusinessIds.length
+    ? await supabase
+        .from("business_contact_channels")
+        .select("business_id, has_phone, has_viber, has_whatsapp, has_email")
+        .in("business_id", responseBusinessIds)
+    : { data: [] };
+  const channelByBusiness = new Map(
+    (channels ?? []).map((c) => [c.business_id, c]),
+  );
 
   return (
     <main className="mx-auto max-w-xl space-y-10 px-4 py-10">
@@ -131,6 +150,61 @@ export default async function AccountPage({
                   <p className="line-clamp-2 text-sm text-muted-foreground">
                     {i.body}
                   </p>
+                  {i.inquiry_responses.length > 0 ? (
+                    <ul className="space-y-3 pt-1">
+                      {i.inquiry_responses.map((r) => {
+                        const business = Array.isArray(r.businesses)
+                          ? r.businesses[0]
+                          : r.businesses;
+                        const channel = channelByBusiness.get(r.business_id);
+                        const active = business?.status === "active";
+                        return (
+                          <li
+                            key={r.business_id}
+                            className="space-y-2 rounded-xl bg-muted/60 p-3"
+                          >
+                            {active && business ? (
+                              <Link
+                                href={{
+                                  pathname: "/b/[slug]",
+                                  params: { slug: business.slug },
+                                }}
+                                className="font-semibold text-primary hover:underline"
+                              >
+                                {business.name}
+                              </Link>
+                            ) : (
+                              <p className="font-semibold">
+                                {business?.name ?? ti("responseFrom")}
+                              </p>
+                            )}
+                            <p className="text-sm whitespace-pre-line">
+                              {r.body}
+                            </p>
+                            {active && (
+                              <ContactButtons
+                                businessId={r.business_id}
+                                channels={{
+                                  phone: !!channel?.has_phone,
+                                  viber: !!channel?.has_viber,
+                                  whatsapp: !!channel?.has_whatsapp,
+                                  email: !!channel?.has_email,
+                                }}
+                                website={business?.website ?? null}
+                                instagram={business?.instagram ?? null}
+                              />
+                            )}
+                          </li>
+                        );
+                      })}
+                    </ul>
+                  ) : (
+                    i.status === "approved" && (
+                      <p className="text-sm text-muted-foreground">
+                        {ti("noResponses")}
+                      </p>
+                    )
+                  )}
                   {i.status === "approved" && (
                     <div className="flex flex-wrap items-center justify-between gap-2 text-sm">
                       <span className="text-primary">
