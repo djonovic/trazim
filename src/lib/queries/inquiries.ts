@@ -19,6 +19,17 @@ export type PublicInquiry = {
 const COLUMNS =
   "id, service_id, city_id, body, urgent, preferred_time, budget_eur, created_at, response_count";
 
+// The preview build runs before this migration is on the database Vercel uses.
+function boardMissing(error: unknown) {
+  const source = error instanceof Error && error.cause ? error.cause : error;
+  return (
+    typeof source === "object" &&
+    source !== null &&
+    "code" in source &&
+    source.code === "PGRST205"
+  );
+}
+
 async function loadInquiries(serviceId: number, cityKey: string) {
   const cityIds = cityKey ? cityKey.split(",").map(Number) : [];
   let query = publicDb
@@ -29,7 +40,10 @@ async function loadInquiries(serviceId: number, cityKey: string) {
   if (serviceId) query = query.eq("service_id", serviceId);
   if (cityIds.length) query = query.in("city_id", cityIds);
   const { data, error } = await query;
-  if (error) throw dbError(error, "listPublicInquiries");
+  if (error) {
+    if (boardMissing(error)) return [];
+    throw dbError(error, "listPublicInquiries");
+  }
   return (data ?? []).flatMap((row) =>
     row.id && row.service_id && row.city_id && row.body && row.created_at
       ? [
@@ -65,15 +79,21 @@ export function listPublicInquiries(filter?: {
 
 const cachedKeys = unstable_cache(
   async () => {
-    const rows = await fetchAll(
-      (from, to) =>
-        publicDb
-          .from("public_inquiries")
-          .select("id, service_id, city_id, created_at")
-          .order("id")
-          .range(from, to),
-      "public inquiry keys",
-    );
+    let rows;
+    try {
+      rows = await fetchAll(
+        (from, to) =>
+          publicDb
+            .from("public_inquiries")
+            .select("id, service_id, city_id, created_at")
+            .order("id")
+            .range(from, to),
+        "public inquiry keys",
+      );
+    } catch (error) {
+      if (boardMissing(error)) return [];
+      throw error;
+    }
     return rows.flatMap((row) =>
       row.service_id && row.city_id
         ? [
