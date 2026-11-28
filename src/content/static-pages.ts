@@ -25,9 +25,15 @@ export type StaticSlug =
   | "kako-rangiramo"
   | "uslovi"
   | "privatnost"
-  | "kolacici";
+  | "kolacici"
+  | "uslovi-placanja";
 
-export const LEGAL_SLUGS: StaticSlug[] = ["uslovi", "privatnost", "kolacici"];
+export const LEGAL_SLUGS: StaticSlug[] = [
+  "uslovi",
+  "privatnost",
+  "kolacici",
+  "uslovi-placanja",
+];
 
 const email = SITE.email;
 const operator = SITE.company ?? "Tražim";
@@ -1163,6 +1169,126 @@ export const staticPages: Record<StaticSlug, Record<Locale, PageContent>> = {
             "Vercel Web Analytics считает посещения суммарно, без cookie и без отслеживания отдельных людей. Если в будущем появятся cookie для аналитики или рекламы, мы сначала спросим ваше согласие.",
           ],
         },
+      ],
+    },
+  },
+
+  "uslovi-placanja": {
+    "sr-Latn-ME": {
+      title: "Uslovi plaćanja",
+      description:
+        "Kako se na Tražim plaća sponzorisano mjesto: jednokratno, u eurima, preko Stripe-a.",
+      lead: "Ovi uslovi važe kad biznis plati sponzorisano mjesto. Profil, kontakt, slike i recenzije ostaju besplatni.",
+      blocks: [
+        {
+          h: "Šta se plaća",
+          p: [
+            "Sponzorisano mjesto je označeni blok „Sponzorisano“ iznad rezultata: na početnoj stranici, za jednu uslugu u cijeloj Crnoj Gori, za jedan grad, ili za uslugu u jednom gradu. Ono ne mijenja ocjenu, recenzije ni redoslijed u običnoj listi.",
+          ],
+        },
+        {
+          h: "Cijena i trajanje",
+          p: [
+            "Cijene su u eurima i iste su kao na stranici Za biznise. Početna stranica ima svoju cijenu, a ostale pozicije jednu zajedničku. Mjesec traje mjesec dana. Godina traje dvanaest mjeseci, a naplaćuje se kao deset mjeseci. Iznos koji vidiš prije plaćanja je iznos koji se skida. Nema automatskog obnavljanja i nema pretplate.",
+          ],
+        },
+        {
+          h: "Kako se plaća",
+          p: [
+            `Kartica se plaća preko Stripe Checkout-a. Broj kartice unosiš na stranici Stripe-a. ${operator} ne vidi i ne čuva broj kartice. Uplata na račun i dalje važi: tada mjesto upisuje naš tim u adminu.`,
+          ],
+        },
+        {
+          h: "Kad mjesto krene",
+          p: [
+            "Mjesto postaje aktivno kad Stripe potvrdi uplatu i traje do kraja izabranog perioda. Ako je pozicija već popunjena, plaćanje se ne otvara i ništa se ne naplaćuje. Dok profil nije aktivan, ili dok je suspendovan, mjesto se ne prikazuje.",
+          ],
+        },
+        {
+          h: "Ako nešto ne štima",
+          p: [
+            `Ovo nije pretplata, pa nema narednog perioda koji treba otkazati. Plaćeni period traje do kraja. Ako uplata prođe, a mjesto se ne pojavi, piši na ${email} i navedi naziv biznisa i datum uplate. Stripe šalje potvrdu na mejl koji uneseš pri plaćanju. Za račun na ime firme javi se na isti mejl.`,
+          ],
+        },
+        { h: "Kontakt", p: address ? [email, address] : [email] },
+      ],
+    },
+    en: {
+      title: "Payment terms",
+      description:
+        "How a sponsored placement is paid for on Tražim: once, in euros, through Stripe.",
+      lead: "These terms apply when a business pays for a sponsored placement. The profile, contact details, photos and reviews stay free.",
+      blocks: [
+        {
+          h: "What you pay for",
+          p: [
+            "A sponsored placement is the labelled “Sponsored” block above the results: on the home page, for one service across Montenegro, for one town, or for a service in one town. It doesn't change a rating, reviews, or the order of the ordinary list.",
+          ],
+        },
+        {
+          h: "Price and length",
+          p: [
+            "Prices are in euros and match the For business page. The home page has its own price; every other placement shares one. A month lasts one month. A year lasts twelve months and is charged as ten months. The amount you see before paying is the amount charged. It doesn't renew, and it isn't a subscription.",
+          ],
+        },
+        {
+          h: "How you pay",
+          p: [
+            `Card payments go through Stripe Checkout. You enter the card number on Stripe's page. ${operator} doesn't see or store the card number. Paying by bank transfer still works: our team then enters the placement by hand.`,
+          ],
+        },
+        {
+          h: "When it starts",
+          p: [
+            "The placement becomes active when Stripe confirms the payment and runs until the end of the period you chose. If that spot is already full, checkout doesn't open and nothing is charged. While a profile isn't active, or while it's suspended, the placement isn't shown.",
+          ],
+        },
+        {
+          h: "If something's wrong",
+          p: [
+            `This isn't a subscription, so there is no next period to cancel. A paid period runs until it ends. If the payment goes through and the placement doesn't appear, write to ${email} with the business name and the payment date. Stripe sends a receipt to the email you enter at checkout. For an invoice in a company's name, use the same address.`,
+          ],
+        },
+        { h: "Contact", p: address ? [email, address] : [email] },
+      ],
+    },
+    ru: {
+      title: "Условия оплаты",
+      description:
+        "Как на Tražim оплачивается спонсорское место: один раз, в евро, через Stripe.",
+      lead: "Эти условия действуют, когда бизнес платит за спонсорское место. Профиль, контакты, фото и отзывы остаются бесплатными.",
+      blocks: [
+        {
+          h: "За что плата",
+          p: [
+            "Спонсорское место — это помеченный блок «Спонсировано» над результатами: на главной, для одной услуги по всей Черногории, для одного города или для услуги в одном городе. Оно не меняет оценку, отзывы и порядок обычного списка.",
+          ],
+        },
+        {
+          h: "Цена и срок",
+          p: [
+            "Цены в евро и совпадают со страницей «Для бизнеса». У главной своя цена, у остальных мест одна общая. Месяц длится месяц. Год длится двенадцать месяцев и стоит как десять. Сумма, которую вы видите перед оплатой, и есть сумма списания. Автопродления нет, и это не подписка.",
+          ],
+        },
+        {
+          h: "Как платить",
+          p: [
+            `Картой платят через Stripe Checkout. Номер карты вы вводите на странице Stripe. ${operator} не видит и не хранит номер карты. Оплата банковским переводом по-прежнему возможна: тогда место вносит наша команда.`,
+          ],
+        },
+        {
+          h: "Когда место включается",
+          p: [
+            "Место становится активным, когда Stripe подтверждает оплату, и действует до конца выбранного срока. Если место уже занято, оплата не открывается и деньги не списываются. Пока профиль не активен или приостановлен, место не показывается.",
+          ],
+        },
+        {
+          h: "Если что-то не так",
+          p: [
+            `Это не подписка, поэтому нет следующего периода, который нужно отменять. Оплаченный срок идёт до конца. Если оплата прошла, а место не появилось, напишите на ${email} и укажите название бизнеса и дату оплаты. Stripe присылает подтверждение на почту, которую вы вводите при оплате. Для счёта на имя компании пишите туда же.`,
+          ],
+        },
+        { h: "Контакт", p: address ? [email, address] : [email] },
       ],
     },
   },

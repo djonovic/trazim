@@ -156,6 +156,9 @@ export async function SponsorPricing({ locale }: { locale: Locale }) {
               </a>
             ),
           )}
+          <Link href="/panel" className={contactButton}>
+            {t("payInPanel")}
+          </Link>
           <Link
             href="/kako-rangiramo"
             className="px-2 text-sm font-semibold text-primary hover:underline"

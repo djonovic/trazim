@@ -4,6 +4,10 @@ import { getTranslations, setRequestLocale } from "next-intl/server";
 import { Rating } from "@/components/business/rating";
 import { SetAlternates } from "@/components/layout/alternates";
 import { EmailPrefToggle } from "@/components/account/email-pref-toggle";
+import {
+  SponsorshipPanel,
+  type PanelSponsorship,
+} from "@/components/panel/sponsorships";
 import { getPathname, Link } from "@/i18n/navigation";
 import type { Locale } from "@/i18n/routing";
 import { requireUser } from "@/lib/auth/session";
@@ -13,6 +17,8 @@ import { tr } from "@/lib/i18n-fields";
 import { getMyBusinesses } from "@/lib/queries/panel";
 import { getTaxonomy } from "@/lib/queries/taxonomy";
 import { localePaths } from "@/lib/seo/metadata";
+import { sponsorshipPhase, type SponsorScope } from "@/lib/sponsorship-pricing";
+import { paymentsEnabled } from "@/lib/stripe/config";
 
 export async function generateMetadata({
   params,
@@ -27,26 +33,54 @@ export async function generateMetadata({
 
 export default async function PanelPage({
   params,
+  searchParams,
 }: PageProps<"/[locale]/panel">) {
   const { locale: raw } = await params;
   const locale = raw as Locale;
   setRequestLocale(locale);
+  const query = await searchParams;
+  const sponsorshipFlag = Array.isArray(query.sponsorship)
+    ? query.sponsorship[0]
+    : query.sponsorship;
   const user = await requireUser(
     locale,
     getPathname({ locale, href: "/panel" }),
   );
   const t = await getTranslations({ locale, namespace: "Panel" });
   const supabase = await createClient();
-  const [{ data: prefs }, businesses, { cities }] = await Promise.all([
-    supabase
-      .from("profiles")
-      .select("email_new_inquiries")
-      .eq("id", user.id)
-      .maybeSingle(),
-    getMyBusinesses(user.id),
-    getTaxonomy(),
-    rememberRequestLocale(),
-  ]);
+  const [{ data: prefs }, businesses, { services, cities }] = await Promise.all(
+    [
+      supabase
+        .from("profiles")
+        .select("email_new_inquiries")
+        .eq("id", user.id)
+        .maybeSingle(),
+      getMyBusinesses(user.id),
+      getTaxonomy(),
+      rememberRequestLocale(),
+    ],
+  );
+  const businessIds = businesses.map((b) => b.id);
+  const [{ data: areas }, { data: sponsorshipRows }] = businessIds.length
+    ? await Promise.all([
+        supabase
+          .from("businesses")
+          .select("id, business_services(service_id), business_cities(city_id)")
+          .in("id", businessIds),
+        supabase
+          .from("sponsorships")
+          .select(
+            "id, business_id, scope, service_id, city_id, starts_at, ends_at, status",
+          )
+          .in("business_id", businessIds)
+          .order("starts_at", { ascending: false }),
+      ])
+    : [{ data: [] }, { data: [] }];
+  const serviceName = new Map(
+    services.map((s) => [s.id, tr(s, "name", locale)]),
+  );
+  const cityName = new Map(cities.map((c) => [c.id, tr(c, "name", locale)]));
+  const cardPayments = paymentsEnabled();
   const statusLabel = {
     active: t("statusActive"),
     pending: t("statusPending"),
@@ -57,6 +91,22 @@ export default async function PanelPage({
   return (
     <main className="mx-auto max-w-4xl space-y-8 px-4 py-10">
       <SetAlternates paths={localePaths("/panel")} />
+      {sponsorshipFlag === "paid" && (
+        <p
+          role="status"
+          className="rounded-xl border border-primary/30 bg-primary/5 px-4 py-3 text-sm"
+        >
+          {t("sponsorshipPaid")}
+        </p>
+      )}
+      {sponsorshipFlag === "cancelled" && (
+        <p
+          role="status"
+          className="rounded-xl border bg-muted/60 px-4 py-3 text-sm"
+        >
+          {t("sponsorshipCancelled")}
+        </p>
+      )}
       <header className="flex flex-wrap items-center justify-between gap-4">
         <h1 className="text-3xl font-extrabold tracking-tight">{t("title")}</h1>
         <Link
@@ -148,6 +198,47 @@ export default async function PanelPage({
                   </dd>
                 </div>
               </dl>
+              <SponsorshipPanel
+                businessId={b.id}
+                businessStatus={b.status}
+                paymentsEnabled={cardPayments}
+                locale={locale}
+                services={(
+                  areas?.find((a) => a.id === b.id)?.business_services ?? []
+                )
+                  .map((s) => ({
+                    id: s.service_id,
+                    name: serviceName.get(s.service_id) ?? "",
+                  }))
+                  .sort((a, c) => a.name.localeCompare(c.name, locale))}
+                cities={(
+                  areas?.find((a) => a.id === b.id)?.business_cities ?? []
+                )
+                  .map((c) => ({
+                    id: c.city_id,
+                    name: cityName.get(c.city_id) ?? "",
+                  }))
+                  .sort((a, c) => a.name.localeCompare(c.name, locale))}
+                sponsorships={(sponsorshipRows ?? [])
+                  .filter((s) => s.business_id === b.id)
+                  .map((s): PanelSponsorship => ({
+                    id: s.id,
+                    scope: s.scope as SponsorScope,
+                    serviceName: s.service_id
+                      ? (serviceName.get(s.service_id) ?? null)
+                      : null,
+                    cityName: s.city_id
+                      ? (cityName.get(s.city_id) ?? null)
+                      : null,
+                    startsAt: s.starts_at,
+                    endsAt: s.ends_at,
+                    phase: sponsorshipPhase({
+                      status: s.status,
+                      startsAt: s.starts_at,
+                      endsAt: s.ends_at,
+                    }),
+                  }))}
+              />
             </li>
           ))}
         </ul>

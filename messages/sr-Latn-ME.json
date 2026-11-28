@@ -256,6 +256,7 @@
     "terms": "Uslovi korišćenja",
     "privacy": "Politika privatnosti",
     "cookies": "Politika kolačića",
+    "paymentTerms": "Uslovi plaćanja",
     "copyright": "© {year} Tražim",
     "howWeRank": "Kako rangiramo"
   },
@@ -422,6 +423,8 @@
     "statusSuspended": "Suspendovan",
     "underReview": "Na provjeri",
     "verified": "Provjeren",
+    "sponsorshipPaid": "Plaćanje je primljeno. Mjesto se pojavljuje čim Stripe potvrdi uplatu. Ako ga još nema na listi, osvježi stranicu za koji trenutak.",
+    "sponsorshipCancelled": "Plaćanje je otkazano. Ništa nije naplaćeno.",
     "emailTitle": "Mejl obavještenja",
     "emailInquiries": "Novi upiti za moje biznise",
     "emailInquiriesHint": "Kad neko traži uslugu koju nudiš u gradu gdje radiš, šaljemo mejl sa linkom na taj upit u panelu. Važi za sve tvoje biznise.",
@@ -603,7 +606,8 @@
       "other": "Tvoja usluga u tvom gradu (npr. vodoinstalater u Budvi), cijela stranica grada ili tvoja usluga u cijeloj Crnoj Gori",
       "home": "Blok „Sponzorisano“ na početnoj stranici"
     },
-    "combine": "Pozicije možeš kombinovati. Plaćanje je uplatom na račun: mjesečno bez ugovora ili godišnje unaprijed.",
+    "combine": "Pozicije možeš kombinovati. U panelu platiš karticom: mjesec bez ugovora ili godinu unaprijed. Može i uplatom na račun.",
+    "payInPanel": "Plati u panelu",
     "contact": "Zakupi mjesto",
     "contactSubject": "Sponzorstvo na Tražim",
     "howWeRank": "Kako rangiramo",
@@ -791,6 +795,47 @@
       "excerpt": "Iz odgovora",
       "button": "Pogledaj na nalogu",
       "unsubscribe": "Ne želiš mejlove kad biznis odgovori? Odjavi se."
+    }
+  },
+  "Sponsor": {
+    "title": "Sponzorstvo",
+    "lead": "Označeno mjesto iznad rezultata. Plaća se jednom: mjesec bez ugovora ili godina unaprijed. Ne obnavlja se samo.",
+    "scope": "Gdje",
+    "service": "Usluga",
+    "city": "Grad",
+    "term": "Trajanje",
+    "month": "Mjesec",
+    "year": "Godina, 2 mjeseca gratis",
+    "monthShort": "1 mjesec",
+    "yearShort": "12 mjeseci",
+    "pay": "Plati {price}",
+    "termsNote": "Plaćanjem prihvataš <terms>uslove plaćanja</terms>.",
+    "paymentsOff": "Online plaćanje trenutno nije uključeno.",
+    "notActive": "Sponzorstvo možeš kupiti kad je profil aktivan.",
+    "checkoutName": "Sponzorstvo: {where}, {term}",
+    "checkoutDescription": "Označeno mjesto u bloku Sponzorisano. Ne obnavlja se automatski.",
+    "checkoutTerms": "Plaćanjem prihvataš uslove plaćanja: {url}",
+    "scopes": {
+      "home": "Početna stranica",
+      "service": "Usluga, cijela Crna Gora",
+      "city": "Grad, sve usluge",
+      "service_city": "Usluga u gradu"
+    },
+    "phases": {
+      "active": "Aktivno",
+      "upcoming": "Zakazano",
+      "paused": "Pauzirano",
+      "past": "Isteklo",
+      "cancelled": "Otkazano"
+    },
+    "errors": {
+      "full": "Ta pozicija je popunjena u tom periodu.",
+      "held": "Već imaš sponzorstvo za tu poziciju.",
+      "placement": "Izaberi uslugu i grad koje profil nudi.",
+      "auth": "Prijavi se pa pokušaj ponovo.",
+      "payments_off": "Online plaćanje trenutno nije uključeno.",
+      "not_active": "Sponzorstvo možeš kupiti kad je profil aktivan.",
+      "generic": "Nije uspjelo. Pokušaj ponovo."
     }
   }
 }

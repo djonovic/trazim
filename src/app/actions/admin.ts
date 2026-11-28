@@ -4,7 +4,8 @@ import { updateTag } from "next/cache";
 import { z } from "zod";
 import { revalidateJobBoard } from "@/lib/queries/inquiries";
 import { pingIndexNow, profilePaths } from "@/lib/seo/indexnow";
-import { SPONSOR_SLOTS } from "@/lib/site";
+import { countOverlappingSponsorships } from "@/lib/sponsorship-capacity";
+import { sponsorSlotLimit } from "@/lib/sponsorship-pricing";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
 import type { TablesInsert, TablesUpdate } from "@/lib/supabase/database.types";
@@ -244,9 +245,9 @@ function podgoricaTime(date: string, time: string) {
 }
 
 /**
- * Manual sponsorship (bank transfer, cash) until online payments exist: one
- * business, one period, any number of placements (home, service, city,
- * service + city). Duplicate placements are saved once.
+ * Manual sponsorship (bank transfer, cash): one business, one period, any
+ * number of placements. Card payments are written by the Stripe webhook.
+ * Duplicate placements are saved once.
  */
 export async function createSponsorships(
   input: SponsorshipInput,
@@ -264,27 +265,19 @@ export async function createSponsorships(
     ).values(),
   ];
 
-  // Each page has SPONSOR_SLOTS spots; refuse a placement that is already
+  // Each page has a fixed number of spots; refuse a placement that is already
   // full for any part of the period (paused sponsorships keep their spot).
   const startsAt = podgoricaTime(v.startsAt, "00:00:00");
   const endsAt = podgoricaTime(v.endsAt, "23:59:59");
   for (const p of unique) {
-    let taken = createAdminClient()
-      .from("sponsorships")
-      .select("id", { count: "exact", head: true })
-      .eq("scope", p.scope)
-      .in("status", ["active", "paused"])
-      .lte("starts_at", endsAt)
-      .gte("ends_at", startsAt);
-    taken = p.serviceId
-      ? taken.eq("service_id", p.serviceId)
-      : taken.is("service_id", null);
-    taken = p.cityId
-      ? taken.eq("city_id", p.cityId)
-      : taken.is("city_id", null);
-    const { count } = await taken;
-    const slots = p.scope === "home" ? SPONSOR_SLOTS.home : SPONSOR_SLOTS.page;
-    if ((count ?? 0) >= slots)
+    const taken = await countOverlappingSponsorships({
+      scope: p.scope,
+      serviceId: p.serviceId,
+      cityId: p.cityId,
+      startsAt,
+      endsAt,
+    });
+    if ((taken ?? 0) >= sponsorSlotLimit(p.scope))
       return fail(`full:${p.scope}:${p.serviceId ?? ""}:${p.cityId ?? ""}`);
   }
 
