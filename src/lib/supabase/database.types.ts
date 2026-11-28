@@ -564,6 +564,61 @@ export type Database = {
           },
         ];
       };
+      email_sends: {
+        Row: {
+          business_id: string | null;
+          created_at: string;
+          id: string;
+          idempotency_key: string;
+          inquiry_id: string | null;
+          kind: string;
+          recipient_id: string;
+          sent_at: string | null;
+        };
+        Insert: {
+          business_id?: string | null;
+          created_at?: string;
+          id?: string;
+          idempotency_key: string;
+          inquiry_id?: string | null;
+          kind: string;
+          recipient_id: string;
+          sent_at?: string | null;
+        };
+        Update: {
+          business_id?: string | null;
+          created_at?: string;
+          id?: string;
+          idempotency_key?: string;
+          inquiry_id?: string | null;
+          kind?: string;
+          recipient_id?: string;
+          sent_at?: string | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "email_sends_business_id_fkey";
+            columns: ["business_id"];
+            isOneToOne: false;
+            referencedRelation: "businesses";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "email_sends_inquiry_id_fkey";
+            columns: ["inquiry_id"];
+            isOneToOne: false;
+            referencedRelation: "inquiries";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "email_sends_recipient_id_fkey";
+            columns: ["recipient_id"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       inquiries: {
         Row: {
           answers: Json;
@@ -808,22 +863,34 @@ export type Database = {
       profiles: {
         Row: {
           created_at: string;
+          email_inquiry_replies: boolean;
+          email_new_inquiries: boolean;
+          email_unsubscribe_token: string;
           full_name: string | null;
           id: string;
+          locale: string;
           role: Database["public"]["Enums"]["user_role"];
           updated_at: string;
         };
         Insert: {
           created_at?: string;
+          email_inquiry_replies?: boolean;
+          email_new_inquiries?: boolean;
+          email_unsubscribe_token?: string;
           full_name?: string | null;
           id: string;
+          locale?: string;
           role?: Database["public"]["Enums"]["user_role"];
           updated_at?: string;
         };
         Update: {
           created_at?: string;
+          email_inquiry_replies?: boolean;
+          email_new_inquiries?: boolean;
+          email_unsubscribe_token?: string;
           full_name?: string | null;
           id?: string;
+          locale?: string;
           role?: Database["public"]["Enums"]["user_role"];
           updated_at?: string;
         };
@@ -1535,6 +1602,63 @@ export type Database = {
       respond_to_inquiry: {
         Args: { p_body: string; p_business_id: string; p_inquiry_id: string };
         Returns: string;
+      };
+      claim_email_send: {
+        Args: {
+          p_business_id: string;
+          p_inquiry_id: string;
+          p_key: string;
+          p_kind: string;
+          p_recipient_id: string;
+        };
+        Returns: boolean;
+      };
+      inquiry_mail_recipients: {
+        Args: { p_inquiry_id: string };
+        Returns: {
+          business_id: string;
+          business_name: string;
+          city_locative_me: string;
+          city_name_en: string;
+          city_name_me: string;
+          city_name_ru: string;
+          direct: boolean;
+          locale: string;
+          owner_email: string;
+          owner_id: string;
+          service_name_en: string;
+          service_name_me: string;
+          service_name_ru: string;
+          unsubscribe_token: string;
+          urgent: boolean;
+        }[];
+      };
+      inquiry_reply_mail: {
+        Args: { p_business_id: string; p_inquiry_id: string };
+        Returns: {
+          business_name: string;
+          business_owner_id: string;
+          city_locative_me: string;
+          city_name_en: string;
+          city_name_me: string;
+          city_name_ru: string;
+          locale: string;
+          reply_body: string;
+          seeker_email: string;
+          seeker_id: string;
+          service_name_en: string;
+          service_name_me: string;
+          service_name_ru: string;
+          unsubscribe_token: string;
+        }[];
+      };
+      mark_email_sent: {
+        Args: { p_key: string };
+        Returns: undefined;
+      };
+      unsubscribe_email: {
+        Args: { p_kind: string; p_token: string };
+        Returns: boolean;
       };
       search_business_ids: {
         Args: { max_results?: number; q: string };

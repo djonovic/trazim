@@ -347,7 +347,10 @@
     "addBusiness": "Add a business",
     "reviews": "My reviews",
     "noReviews": "You haven't written any reviews yet.",
-    "saveError": "We couldn't save your name. Please try again."
+    "saveError": "We couldn't save your name. Please try again.",
+    "emailTitle": "Email notifications",
+    "emailReplies": "A reply to my request",
+    "emailRepliesHint": "When a business replies, we email you a link to My account."
   },
   "Wizard": {
     "title": "List your business",
@@ -419,6 +422,9 @@
     "statusSuspended": "Suspended",
     "underReview": "Under review",
     "verified": "Verified",
+    "emailTitle": "Email notifications",
+    "emailInquiries": "New requests for my businesses",
+    "emailInquiriesHint": "When someone needs a service you offer in a town where you work, we email a link to that request in your panel. This covers every business on your account.",
     "created": "Your profile is live! Add opening hours and a price list to rank higher.",
     "tabs": {
       "profile": "Profile",
@@ -749,5 +755,42 @@
     ],
     "contact": "Book a banner",
     "contactSubject": "Banner on Tražim"
+  },
+  "EmailPrefs": {
+    "on": "On",
+    "off": "Off",
+    "error": "That didn't save. Try again."
+  },
+  "Unsubscribe": {
+    "title": "Email unsubscribe",
+    "leadNew": "This turns off emails about new requests for your businesses. Your account stays, and you can turn them back on in the panel.",
+    "leadReply": "This turns off emails when a business replies to your request. Your account stays, and you can turn them back on in My account.",
+    "confirm": "Unsubscribe",
+    "done": "These emails are off.",
+    "doneHint": "If you change your mind, turn them back on in your account or in the panel.",
+    "invalid": "This unsubscribe link isn't valid.",
+    "home": "Back to the home page"
+  },
+  "Email": {
+    "brand": "Tražim",
+    "tagline": "Local services in Montenegro",
+    "footer": "trazim.me sends this to the account holder. It isn't an advert, and you can turn it off. ",
+    "inquiryNew": {
+      "subject": "New request: {service}",
+      "heading": "You have a new request",
+      "body": "{business} is one of the businesses that do {service} {place}. Someone described the job. Open the request in your panel to read it and reply if you want the work.",
+      "direct": "This request was sent only to {business}.",
+      "urgent": "They marked it as urgent.",
+      "button": "Open the request",
+      "unsubscribe": "Don't want an email when a new request arrives? Unsubscribe."
+    },
+    "inquiryReply": {
+      "subject": "{business} replied to your request",
+      "heading": "A reply is in",
+      "body": "{business} replied to your request for {service} {place}. The full reply is waiting in your account.",
+      "excerpt": "From the reply",
+      "button": "Read it in your account",
+      "unsubscribe": "Don't want an email when a business replies? Unsubscribe."
+    }
   }
 }

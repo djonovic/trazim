@@ -3,9 +3,12 @@ import type { Metadata } from "next";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 import { Rating } from "@/components/business/rating";
 import { SetAlternates } from "@/components/layout/alternates";
+import { EmailPrefToggle } from "@/components/account/email-pref-toggle";
 import { getPathname, Link } from "@/i18n/navigation";
 import type { Locale } from "@/i18n/routing";
 import { requireUser } from "@/lib/auth/session";
+import { rememberRequestLocale } from "@/lib/email/locale";
+import { createClient } from "@/lib/supabase/server";
 import { tr } from "@/lib/i18n-fields";
 import { getMyBusinesses } from "@/lib/queries/panel";
 import { getTaxonomy } from "@/lib/queries/taxonomy";
@@ -33,9 +36,16 @@ export default async function PanelPage({
     getPathname({ locale, href: "/panel" }),
   );
   const t = await getTranslations({ locale, namespace: "Panel" });
-  const [businesses, { cities }] = await Promise.all([
+  const supabase = await createClient();
+  const [{ data: prefs }, businesses, { cities }] = await Promise.all([
+    supabase
+      .from("profiles")
+      .select("email_new_inquiries")
+      .eq("id", user.id)
+      .maybeSingle(),
     getMyBusinesses(user.id),
     getTaxonomy(),
+    rememberRequestLocale(),
   ]);
   const statusLabel = {
     active: t("statusActive"),
@@ -57,6 +67,16 @@ export default async function PanelPage({
           {t("new")}
         </Link>
       </header>
+
+      <section className="space-y-4 rounded-2xl border bg-white p-5">
+        <h2 className="text-xl font-bold">{t("emailTitle")}</h2>
+        <EmailPrefToggle
+          field="email_new_inquiries"
+          initial={prefs?.email_new_inquiries ?? true}
+          label={t("emailInquiries")}
+          hint={t("emailInquiriesHint")}
+        />
+      </section>
 
       {businesses.length === 0 ? (
         <p className="rounded-2xl border border-dashed p-10 text-center text-muted-foreground">

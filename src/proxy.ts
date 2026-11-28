@@ -1,12 +1,20 @@
 import createIntlMiddleware from "next-intl/middleware";
-import type { NextRequest } from "next/server";
+import { NextResponse, type NextRequest } from "next/server";
 import { routing } from "@/i18n/routing";
 import { updateSession } from "@/lib/supabase/proxy";
 
 const handleI18nRouting = createIntlMiddleware(routing);
 
 export async function proxy(request: NextRequest) {
-  const response = handleI18nRouting(request);
+  const path = request.nextUrl.pathname;
+  // An absolute rewrite comes back through the proxy. The public URL was
+  // already chosen; redirecting the internal pathname would loop.
+  const alreadyLocalized =
+    request.headers.has("x-next-intl-locale") &&
+    /^\/(sr-Latn-ME|en|ru)(\/|$)/.test(path);
+  const response = alreadyLocalized
+    ? NextResponse.next()
+    : handleI18nRouting(request);
   return updateSession(request, response);
 }
 

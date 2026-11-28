@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { getTranslations, setRequestLocale } from "next-intl/server";
+import { EmailPrefToggle } from "@/components/account/email-pref-toggle";
 import { NameForm } from "@/components/auth/name-form";
 import { SetAlternates } from "@/components/layout/alternates";
 import { Stars } from "@/components/business/review-list";
@@ -8,6 +9,7 @@ import { CloseInquiryButton } from "@/components/inquiries/close-inquiry-button"
 import { Link, getPathname } from "@/i18n/navigation";
 import type { Locale } from "@/i18n/routing";
 import { requireUser } from "@/lib/auth/session";
+import { rememberRequestLocale } from "@/lib/email/locale";
 import { tr } from "@/lib/i18n-fields";
 import { getTaxonomy } from "@/lib/queries/taxonomy";
 import { localePaths } from "@/lib/seo/metadata";
@@ -46,7 +48,7 @@ export default async function AccountPage({
   ] = await Promise.all([
     supabase
       .from("profiles")
-      .select("full_name")
+      .select("full_name, email_inquiry_replies")
       .eq("id", user.id)
       .maybeSingle(),
     supabase
@@ -70,6 +72,7 @@ export default async function AccountPage({
       .order("created_at", { ascending: false })
       .limit(20),
     getTaxonomy(),
+    rememberRequestLocale(),
   ]);
   const ti = await getTranslations({ locale, namespace: "Inquiry" });
   const responseBusinessIds = [
@@ -99,6 +102,15 @@ export default async function AccountPage({
           <p className="font-medium">{user.email}</p>
         </div>
         <NameForm initial={profile?.full_name ?? ""} />
+      </section>
+      <section className="space-y-4 rounded-2xl border bg-white p-6">
+        <h2 className="text-xl font-bold">{t("emailTitle")}</h2>
+        <EmailPrefToggle
+          field="email_inquiry_replies"
+          initial={profile?.email_inquiry_replies ?? true}
+          label={t("emailReplies")}
+          hint={t("emailRepliesHint")}
+        />
       </section>
       <section className="space-y-3">
         <h2 className="text-xl font-bold">{t("businesses")}</h2>

@@ -14,6 +14,7 @@ import { BusinessGrid } from "@/components/business/business-grid";
 import { BusinessMap } from "@/components/business/business-map";
 import { Gallery } from "@/components/business/gallery";
 import { ContactButtons } from "@/components/business/contact-buttons";
+import { InquiryButton } from "@/components/inquiries/inquiry-button";
 import { OpenNowBadge } from "@/components/business/open-now-badge";
 import { Rating } from "@/components/business/rating";
 import { ReviewList } from "@/components/business/review-list";
@@ -559,6 +560,15 @@ export default async function BusinessPage({
               website={business.website}
               instagram={business.instagram}
             />
+            {primaryService && (
+              <InquiryButton
+                serviceId={primaryService.id}
+                cityId={city.id}
+                businessId={business.id}
+                businessName={business.name}
+                variant="outline"
+              />
+            )}
           </div>
         </aside>
       </div>

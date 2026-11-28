@@ -194,12 +194,14 @@ function useSave() {
 export function BusinessEditor({
   business,
   options,
+  initialTab = "profile",
 }: {
   business: EditorBusiness;
   options: EditorOptions;
+  initialTab?: Tab;
 }) {
   const t = useTranslations("Panel");
-  const [tab, setTab] = useState<Tab>("profile");
+  const [tab, setTab] = useState<Tab>(initialTab);
   const tabs: Tab[] = [
     "profile",
     "services",
@@ -1299,7 +1301,10 @@ function InquiryCard({
         });
 
   return (
-    <li className="space-y-3 rounded-2xl border bg-white p-4">
+    <li
+      id={`upit-${inquiry.id}`}
+      className="space-y-3 rounded-2xl border bg-white p-4"
+    >
       <div className="flex flex-wrap items-center gap-2 text-sm">
         <span className="font-semibold">
           {inquiry.service} · {inquiry.city}

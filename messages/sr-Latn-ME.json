@@ -347,7 +347,10 @@
     "addBusiness": "Dodaj biznis",
     "reviews": "Moje recenzije",
     "noReviews": "Još nema tvojih recenzija.",
-    "saveError": "Ime nije sačuvano. Pokušajte ponovo."
+    "saveError": "Ime nije sačuvano. Pokušajte ponovo.",
+    "emailTitle": "Mejl obavještenja",
+    "emailReplies": "Odgovor na moj upit",
+    "emailRepliesHint": "Kad biznis odgovori, šaljemo ti mejl sa linkom na Moj nalog."
   },
   "Wizard": {
     "title": "Dodaj svoj biznis",
@@ -419,6 +422,9 @@
     "statusSuspended": "Suspendovan",
     "underReview": "Na provjeri",
     "verified": "Provjeren",
+    "emailTitle": "Mejl obavještenja",
+    "emailInquiries": "Novi upiti za moje biznise",
+    "emailInquiriesHint": "Kad neko traži uslugu koju nudiš u gradu gdje radiš, šaljemo mejl sa linkom na taj upit u panelu. Važi za sve tvoje biznise.",
     "created": "Profil je objavljen! Dodaj radno vrijeme i cjenovnik da budeš bolje rangiran.",
     "tabs": {
       "profile": "Profil",
@@ -749,5 +755,42 @@
     ],
     "contact": "Zakupi baner",
     "contactSubject": "Baner na Tražim"
+  },
+  "EmailPrefs": {
+    "on": "Uključeno",
+    "off": "Isključeno",
+    "error": "Nije sačuvano. Pokušaj ponovo."
+  },
+  "Unsubscribe": {
+    "title": "Odjava od mejlova",
+    "leadNew": "Ovim isključuješ mejlove o novim upitima za tvoje biznise. Nalog ostaje, a ovo možeš ponovo uključiti u panelu.",
+    "leadReply": "Ovim isključuješ mejlove kad biznis odgovori na tvoj upit. Nalog ostaje, a ovo možeš ponovo uključiti na Mom nalogu.",
+    "confirm": "Odjavi me",
+    "done": "Ovi mejlovi su isključeni.",
+    "doneHint": "Ako se predomisliš, uključi ih ponovo u nalogu ili u panelu.",
+    "invalid": "Ovaj link za odjavu nije ispravan.",
+    "home": "Nazad na početnu"
+  },
+  "Email": {
+    "brand": "Tražim",
+    "tagline": "Lokalne usluge u Crnoj Gori",
+    "footer": "Ovaj mejl šalje trazim.me vlasniku naloga. Nije reklama, i možeš da ga isključiš. ",
+    "inquiryNew": {
+      "subject": "Novi upit: {service}",
+      "heading": "Imaš novi upit",
+      "body": "{business} je među biznisima koji rade {service} {place}. Neko je opisao šta treba uraditi. Otvori upit u panelu da vidiš detalje i da odgovoriš ako ti posao odgovara.",
+      "direct": "Ovaj upit je upućen samo biznisu {business}.",
+      "urgent": "Označeno je kao hitno.",
+      "button": "Otvori upit",
+      "unsubscribe": "Ne želiš mejlove kad stigne novi upit? Odjavi se."
+    },
+    "inquiryReply": {
+      "subject": "{business} je odgovorio na tvoj upit",
+      "heading": "Stigao je odgovor",
+      "body": "{business} je odgovorio na tvoj upit za {service} {place}. Cijeli odgovor te čeka na nalogu.",
+      "excerpt": "Iz odgovora",
+      "button": "Pogledaj na nalogu",
+      "unsubscribe": "Ne želiš mejlove kad biznis odgovori? Odjavi se."
+    }
   }
 }
