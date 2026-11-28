@@ -9,6 +9,7 @@ import {
 import { getPathname, Link } from "@/i18n/navigation";
 import type { Locale } from "@/i18n/routing";
 import { requireUser } from "@/lib/auth/session";
+import { rememberRequestLocale } from "@/lib/email/locale";
 import { languageName } from "@/lib/format";
 import { tr } from "@/lib/i18n-fields";
 import { shortName } from "@/lib/queries/businesses";
@@ -76,6 +77,7 @@ export default async function EditBusinessPage({
   const [business, { services, cities }] = await Promise.all([
     getOwnedBusiness(id, user.id),
     getTaxonomy(),
+    rememberRequestLocale(),
   ]);
   if (!business) {
     return (
@@ -245,6 +247,7 @@ export default async function EditBusinessPage({
         </p>
       )}
       <BusinessEditor
+        initialTab={query.tab === "inquiries" ? "inquiries" : undefined}
         business={editorBusiness}
         options={{
           services: services.map((s) => ({

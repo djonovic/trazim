@@ -2,6 +2,8 @@
 
 import { z } from "zod";
 import { normalizePhone } from "@/lib/business-input";
+import { rememberRequestLocale } from "@/lib/email/locale";
+import { notifyInquiryReply, notifyNewInquiry } from "@/lib/email/notify";
 import { revalidateJobBoard } from "@/lib/queries/inquiries";
 import { getIndexability } from "@/lib/seo/indexable";
 import { createClient } from "@/lib/supabase/server";
@@ -48,25 +50,31 @@ export async function createInquiry(
   const supabase = await createClient();
   const { data: auth } = await supabase.auth.getUser();
   if (!auth.user) return fail("auth");
+  await rememberRequestLocale();
 
-  const { error } = await supabase.from("inquiries").insert({
-    user_id: auth.user.id,
-    service_id: v.serviceId,
-    city_id: v.cityId,
-    business_id: v.businessId ?? null,
-    body: v.body,
-    preferred_time: v.preferredTime,
-    budget_eur: v.budgetEur,
-    urgent: v.urgent,
-    phone: v.phone,
-    status: "approved",
-  });
-  if (error) {
-    if (error.message.includes("rate_limited")) return fail("limit");
-    console.error("createInquiry failed", error.message);
+  const { data: created, error } = await supabase
+    .from("inquiries")
+    .insert({
+      user_id: auth.user.id,
+      service_id: v.serviceId,
+      city_id: v.cityId,
+      business_id: v.businessId ?? null,
+      body: v.body,
+      preferred_time: v.preferredTime,
+      budget_eur: v.budgetEur,
+      urgent: v.urgent,
+      phone: v.phone,
+      status: "approved",
+    })
+    .select("id")
+    .single();
+  if (error || !created) {
+    if (error?.message.includes("rate_limited")) return fail("limit");
+    console.error("createInquiry failed", error?.message);
     return fail("generic");
   }
   if (!v.businessId) revalidateJobBoard();
+  notifyNewInquiry(created.id);
   const recipients = v.businessId
     ? 1
     : (await getIndexability()).comboCount(v.serviceId, v.cityId);
@@ -106,6 +114,9 @@ export async function respondToInquiry(
     .safeParse({ inquiryId, businessId, body });
   if (!parsed.success) return fail(String(parsed.error.issues[0]?.message));
   const supabase = await createClient();
+  const { data: auth } = await supabase.auth.getUser();
+  if (!auth.user) return fail("auth");
+  await rememberRequestLocale();
   const { error } = await supabase.rpc("respond_to_inquiry", {
     p_inquiry_id: parsed.data.inquiryId,
     p_business_id: parsed.data.businessId,
@@ -118,6 +129,7 @@ export async function respondToInquiry(
     return fail("generic");
   }
   revalidateJobBoard();
+  notifyInquiryReply(parsed.data.inquiryId, parsed.data.businessId);
   return { ok: true };
 }
 

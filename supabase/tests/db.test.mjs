@@ -15,7 +15,11 @@ await db.exec(`
   create role anon nologin; create role authenticated nologin; create role service_role nologin bypassrls;
   create schema extensions; grant usage on schema extensions to anon, authenticated, service_role;
   create schema auth;
-  create table auth.users (id uuid primary key default gen_random_uuid(), raw_user_meta_data jsonb default '{}');
+  create table auth.users (
+    id uuid primary key default gen_random_uuid(),
+    email text,
+    raw_user_meta_data jsonb default '{}'
+  );
   create function auth.uid() returns uuid language sql stable as
     $$ select nullif(current_setting('request.jwt.claim.sub', true), '')::uuid $$;
   grant usage on schema auth to anon, authenticated, service_role;
@@ -1432,6 +1436,398 @@ check(
       db.query(`select reorder_sponsorships($1)`, [[homeA, homeB]]),
     ),
   ),
+);
+
+// --- Inquiry mail -------------------------------------------------------------
+const mailPrefs = await one(
+  `select locale, email_new_inquiries, email_inquiry_replies, email_unsubscribe_token
+   from profiles where id=$1`,
+  [customer],
+);
+check(
+  "new profile wants inquiry mail in Montenegrin",
+  mailPrefs.locale === "sr-Latn-ME" &&
+    mailPrefs.email_new_inquiries === true &&
+    mailPrefs.email_inquiry_replies === true &&
+    mailPrefs.email_unsubscribe_token != null,
+);
+const keptToken = mailPrefs.email_unsubscribe_token;
+await as("authenticated", customer, () =>
+  db.query(
+    `update profiles set email_unsubscribe_token = gen_random_uuid(), locale = 'en'
+     where id=$1`,
+    [customer],
+  ),
+);
+const afterToken = await one(
+  `select locale, email_unsubscribe_token from profiles where id=$1`,
+  [customer],
+);
+check(
+  "user can set locale but not rotate the unsubscribe token",
+  afterToken.locale === "en" &&
+    afterToken.email_unsubscribe_token === keptToken,
+);
+check(
+  "locale has to be one we send mail in",
+  await fails(
+    db.query(`update profiles set locale='de' where id=$1`, [customer]),
+  ),
+);
+const prefUpdate = await as("authenticated", user2, () =>
+  db.query(`update profiles set email_inquiry_replies=false where id=$1`, [
+    customer,
+  ]),
+);
+check(
+  "someone else can't change mail preferences",
+  prefUpdate.affectedRows === 0 &&
+    (
+      await one(`select email_inquiry_replies from profiles where id=$1`, [
+        customer,
+      ])
+    ).email_inquiry_replies === true,
+);
+await db.query(`update auth.users set email='marko@example.com' where id=$1`, [
+  owner,
+]);
+await db.query(`update auth.users set email='ana@example.com' where id=$1`, [
+  customer,
+]);
+await db.query(`update profiles set locale='sr-Latn-ME' where id=$1`, [
+  customer,
+]);
+
+const settlement = (
+  await one(`select id from cities where parent_city_id=$1 limit 1`, [pg])
+).id;
+const neighbour = (
+  await one(
+    `insert into auth.users (email, raw_user_meta_data)
+     values ('susjed@example.com', '{"full_name":"Susjed"}') returning id`,
+  )
+).id;
+const neighbourBiz = await as(
+  "authenticated",
+  neighbour,
+  async () =>
+    (
+      await one(
+        `insert into businesses (owner_id, slug, name, city_id)
+         values ($1, 'susjed-vodo', 'Susjed vodo', $2) returning id`,
+        [neighbour, settlement],
+      )
+    ).id,
+);
+await as("authenticated", neighbour, () =>
+  db.query(
+    `insert into business_services (business_id, service_id, is_primary) values ($1, $2, true)`,
+    [neighbourBiz, plumber],
+  ),
+);
+const quiet = (
+  await one(
+    `insert into auth.users (email) values ('tiho@example.com') returning id`,
+  )
+).id;
+const quietBiz = await as(
+  "authenticated",
+  quiet,
+  async () =>
+    (
+      await one(
+        `insert into businesses (owner_id, slug, name, city_id)
+         values ($1, 'tiho-vodo', 'Tiho vodo', $2) returning id`,
+        [quiet, pg],
+      )
+    ).id,
+);
+await as("authenticated", quiet, () =>
+  db.query(
+    `insert into business_services (business_id, service_id, is_primary) values ($1, $2, true)`,
+    [quietBiz, plumber],
+  ),
+);
+await db.query(`update businesses set status='suspended' where id=$1`, [
+  quietBiz,
+]);
+const ownBiz = await as(
+  "authenticated",
+  customer,
+  async () =>
+    (
+      await one(
+        `insert into businesses (owner_id, slug, name, city_id)
+         values ($1, 'ana-vodo', 'Ana vodo', $2) returning id`,
+        [customer, pg],
+      )
+    ).id,
+);
+await as("authenticated", customer, () =>
+  db.query(
+    `insert into business_services (business_id, service_id, is_primary) values ($1, $2, true)`,
+    [ownBiz, plumber],
+  ),
+);
+
+const mailInquiry = (
+  await one(
+    `insert into inquiries (user_id, service_id, city_id, body, phone, urgent, status)
+     values ($1, $2, $3, 'Curi cijev ispod sudopere, treba dolazak.', '+38267111000', true, 'approved')
+     returning id`,
+    [customer, plumber, pg],
+  )
+).id;
+const recipientIds = (
+  await as("service_role", null, () =>
+    db.query(
+      `select business_id, owner_email, locale, direct, urgent
+       from inquiry_mail_recipients($1) order by owner_email`,
+      [mailInquiry],
+    ),
+  )
+).rows;
+check(
+  "open inquiry mails the matching active businesses, including a settlement",
+  recipientIds.length === 2 &&
+    recipientIds
+      .map((r) => r.business_id)
+      .sort()
+      .join() === [biz, neighbourBiz].sort().join() &&
+    recipientIds.every((r) => r.urgent === true && r.direct === false) &&
+    recipientIds.some((r) => r.owner_email === "marko@example.com"),
+);
+check(
+  "seeker, suspended business and other roles can't list mail recipients",
+  (await fails(
+    as("authenticated", customer, () =>
+      db.query(`select * from inquiry_mail_recipients($1)`, [mailInquiry]),
+    ),
+  )) &&
+    (await fails(
+      as("anon", null, () =>
+        db.query(`select * from inquiry_mail_recipients($1)`, [mailInquiry]),
+      ),
+    )),
+);
+const settlementInquiry = (
+  await one(
+    `insert into inquiries (user_id, service_id, city_id, body, status)
+     values ($1, $2, $3, 'Treba vodoinstalater u naselju, curi slavina.', 'approved')
+     returning id`,
+    [customer, plumber, settlement],
+  )
+).id;
+check(
+  "a request in a settlement also reaches the municipality business",
+  (
+    await as("service_role", null, () =>
+      db.query(`select business_id from inquiry_mail_recipients($1)`, [
+        settlementInquiry,
+      ]),
+    )
+  ).rows.some((r) => r.business_id === biz),
+);
+await db.query(`update profiles set email_new_inquiries=false where id=$1`, [
+  owner,
+]);
+check(
+  "a business that turned mail off is left out",
+  !(
+    await as("service_role", null, () =>
+      db.query(`select business_id from inquiry_mail_recipients($1)`, [
+        mailInquiry,
+      ]),
+    )
+  ).rows.some((r) => r.business_id === biz),
+);
+await db.query(`update profiles set email_new_inquiries=true where id=$1`, [
+  owner,
+]);
+const directMail = (
+  await one(
+    `insert into inquiries (user_id, service_id, city_id, business_id, body, status)
+     values ($1, $2, $3, $4, 'Molim samo ovaj biznis, curi bojler.', 'approved')
+     returning id`,
+    [customer, plumber, niksic, biz],
+  )
+).id;
+const directRecipients = (
+  await as("service_role", null, () =>
+    db.query(`select business_id, direct from inquiry_mail_recipients($1)`, [
+      directMail,
+    ]),
+  )
+).rows;
+check(
+  "a direct inquiry mails only that business",
+  directRecipients.length === 1 &&
+    directRecipients[0].business_id === biz &&
+    directRecipients[0].direct === true,
+);
+await db.query(
+  `insert into inquiry_responses (inquiry_id, business_id, body)
+   values ($1, $2, 'Dolazim sutra ujutru sa alatom.')`,
+  [mailInquiry, biz],
+);
+const replyMail = (
+  await as("service_role", null, () =>
+    db.query(
+      `select seeker_email, business_name, locale from inquiry_reply_mail($1, $2)`,
+      [mailInquiry, biz],
+    ),
+  )
+).rows;
+check(
+  "a reply is mailed to the seeker",
+  replyMail.length === 1 &&
+    replyMail[0].seeker_email === "ana@example.com" &&
+    replyMail[0].business_name === "Marko V." &&
+    replyMail[0].locale === "sr-Latn-ME",
+);
+await db.query(`update profiles set email_inquiry_replies=false where id=$1`, [
+  customer,
+]);
+check(
+  "a seeker who turned replies off gets no mail row",
+  (
+    await as("service_role", null, () =>
+      db.query(`select seeker_id from inquiry_reply_mail($1, $2)`, [
+        mailInquiry,
+        biz,
+      ]),
+    )
+  ).rows.length === 0,
+);
+await db.query(`update profiles set email_inquiry_replies=true where id=$1`, [
+  customer,
+]);
+
+const sendKey = `inquiry_new:${mailInquiry}:${biz}`;
+const claimed = await as("service_role", null, () =>
+  one(`select claim_email_send($1, 'inquiry_new', $2, $3, $4) as ok`, [
+    sendKey,
+    owner,
+    mailInquiry,
+    biz,
+  ]),
+);
+const claimedAgain = await as("service_role", null, () =>
+  one(`select claim_email_send($1, 'inquiry_new', $2, $3, $4) as ok`, [
+    sendKey,
+    owner,
+    mailInquiry,
+    biz,
+  ]),
+);
+check(
+  "the same mail can be claimed only once",
+  claimed.ok === true &&
+    claimedAgain.ok === false &&
+    (
+      await one(
+        `select count(*)::int n from email_sends where idempotency_key=$1`,
+        [sendKey],
+      )
+    ).n === 1,
+);
+check(
+  "a bad mail kind is not recorded",
+  (
+    await as("service_role", null, () =>
+      one(
+        `select claim_email_send('bad-kind', 'newsletter', $1, $2, $3) as ok`,
+        [owner, mailInquiry, biz],
+      ),
+    )
+  ).ok === false,
+);
+check(
+  "the recipient can read their send log and others can't",
+  (
+    await as("authenticated", owner, () =>
+      db.query(`select id from email_sends where idempotency_key=$1`, [
+        sendKey,
+      ]),
+    )
+  ).rows.length === 1 &&
+    (
+      await as("authenticated", customer, () =>
+        db.query(`select id from email_sends where idempotency_key=$1`, [
+          sendKey,
+        ]),
+      )
+    ).rows.length === 0 &&
+    (await as("anon", null, () => db.query(`select id from email_sends`))).rows
+      .length === 0,
+);
+check(
+  "a user can't insert a send log",
+  await fails(
+    as("authenticated", owner, () =>
+      db.query(
+        `insert into email_sends (idempotency_key, kind, recipient_id)
+         values ('forged', 'inquiry_new', $1)`,
+        [owner],
+      ),
+    ),
+  ),
+);
+await as("service_role", null, () =>
+  db.query(`select mark_email_sent($1)`, [sendKey]),
+);
+check(
+  "marking a send records the time once",
+  (
+    await one(
+      `select sent_at is not null as sent from email_sends where idempotency_key=$1`,
+      [sendKey],
+    )
+  ).sent === true,
+);
+check(
+  "anon can turn reply mail off with the token, and a second call stays off",
+  (
+    await as("anon", null, () =>
+      one(`select unsubscribe_email($1::uuid, 'inquiry_reply') as ok`, [
+        keptToken,
+      ]),
+    )
+  ).ok === true &&
+    (
+      await one(`select email_inquiry_replies from profiles where id=$1`, [
+        customer,
+      ])
+    ).email_inquiry_replies === false &&
+    (
+      await as("anon", null, () =>
+        one(`select unsubscribe_email($1::uuid, 'inquiry_reply') as ok`, [
+          keptToken,
+        ]),
+      )
+    ).ok === true,
+);
+check(
+  "a random token or kind does not unsubscribe anyone",
+  (
+    await as("anon", null, () =>
+      one(
+        `select unsubscribe_email('00000000-0000-4000-8000-000000000000', 'inquiry_new') as ok`,
+      ),
+    )
+  ).ok === false &&
+    (
+      await as("anon", null, () =>
+        one(`select unsubscribe_email($1::uuid, 'newsletter') as ok`, [
+          keptToken,
+        ]),
+      )
+    ).ok === false &&
+    (
+      await one(`select email_new_inquiries from profiles where id=$1`, [
+        customer,
+      ])
+    ).email_new_inquiries === true,
 );
 
 console.log(failures ? `\n${failures} FAILED` : "\nAll checks passed");

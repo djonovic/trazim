@@ -14,6 +14,7 @@ import {
 } from "@/lib/business-input";
 import { pingIndexNow, profilePaths } from "@/lib/seo/indexnow";
 import { slugify } from "@/lib/slug";
+import { rememberRequestLocale } from "@/lib/email/locale";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
 
@@ -78,6 +79,7 @@ export async function createBusiness(
   const supabase = await createClient();
   const { data: auth } = await supabase.auth.getUser();
   if (!auth.user) return fail("auth");
+  await rememberRequestLocale();
 
   const { data: city } = await supabase
     .from("cities")

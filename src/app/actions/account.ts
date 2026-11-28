@@ -3,6 +3,27 @@
 import { z } from "zod";
 import { createClient } from "@/lib/supabase/server";
 
+const prefFields = ["email_new_inquiries", "email_inquiry_replies"] as const;
+type PrefField = (typeof prefFields)[number];
+
+/** Turns one kind of inquiry mail on or off for the signed-in person. */
+export async function updateEmailPref(field: PrefField, enabled: boolean) {
+  if (!prefFields.includes(field) || typeof enabled !== "boolean")
+    return { ok: false as const };
+  const supabase = await createClient();
+  const { data } = await supabase.auth.getUser();
+  if (!data.user) return { ok: false as const };
+  const patch =
+    field === "email_new_inquiries"
+      ? { email_new_inquiries: enabled }
+      : { email_inquiry_replies: enabled };
+  const { error } = await supabase
+    .from("profiles")
+    .update(patch)
+    .eq("id", data.user.id);
+  return { ok: !error };
+}
+
 const nameSchema = z.string().trim().min(2).max(80);
 
 /** Saves the display name to the profile (shown on reviews as "Marko P."). */
