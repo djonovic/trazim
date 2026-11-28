@@ -2,6 +2,7 @@
 
 import { z } from "zod";
 import { normalizePhone } from "@/lib/business-input";
+import { revalidateJobBoard } from "@/lib/queries/inquiries";
 import { getIndexability } from "@/lib/seo/indexable";
 import { createClient } from "@/lib/supabase/server";
 
@@ -17,6 +18,12 @@ const inquirySchema = z.object({
   businessId: z.uuid().nullable().optional(),
   body: z.string().trim().min(20, "body").max(4000, "body"),
   preferredTime: z.enum(["asap", "this_week", "this_month", "flexible"]),
+  budgetEur: z
+    .number()
+    .int("budget")
+    .min(1, "budget")
+    .max(100_000, "budget")
+    .nullable(),
   urgent: z.boolean(),
   phone: z.string().transform((v, ctx) => {
     const n = normalizePhone(v);
@@ -49,6 +56,7 @@ export async function createInquiry(
     business_id: v.businessId ?? null,
     body: v.body,
     preferred_time: v.preferredTime,
+    budget_eur: v.budgetEur,
     urgent: v.urgent,
     phone: v.phone,
     status: "approved",
@@ -58,6 +66,7 @@ export async function createInquiry(
     console.error("createInquiry failed", error.message);
     return fail("generic");
   }
+  if (!v.businessId) revalidateJobBoard();
   const recipients = v.businessId
     ? 1
     : (await getIndexability()).comboCount(v.serviceId, v.cityId);
@@ -78,6 +87,37 @@ export async function closeInquiry(inquiryId: string): Promise<Result> {
     .eq("id", inquiryId)
     .eq("user_id", auth.user.id);
   if (error || !count) return fail("generic");
+  revalidateJobBoard();
+  return { ok: true };
+}
+
+/** One written reply from a matching business. The seeker reads it on their account. */
+export async function respondToInquiry(
+  inquiryId: string,
+  businessId: string,
+  body: string,
+): Promise<Result> {
+  const parsed = z
+    .object({
+      inquiryId: z.uuid(),
+      businessId: z.uuid(),
+      body: z.string().trim().min(10, "body").max(2000, "body"),
+    })
+    .safeParse({ inquiryId, businessId, body });
+  if (!parsed.success) return fail(String(parsed.error.issues[0]?.message));
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("respond_to_inquiry", {
+    p_inquiry_id: parsed.data.inquiryId,
+    p_business_id: parsed.data.businessId,
+    p_body: parsed.data.body,
+  });
+  if (error) {
+    if (error.message.includes("already_replied")) return fail("duplicate");
+    if (error.message.includes("invalid_body")) return fail("body");
+    console.error("respondToInquiry failed", error.message);
+    return fail("generic");
+  }
+  revalidateJobBoard();
   return { ok: true };
 }
 

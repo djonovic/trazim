@@ -109,8 +109,13 @@ export default async function EditBusinessPage({
   const serviceIds = new Set(
     business.business_services.map((s) => s.service_id),
   );
-  const { rows: inquiryRows, reveals } = await listRecentInquiries(business.id);
+  const {
+    rows: inquiryRows,
+    reveals,
+    replies,
+  } = await listRecentInquiries(business.id);
   const revealed = new Set(reveals);
+  const replyByInquiry = new Map(replies.map((r) => [r.inquiry_id, r]));
   const inquiries = inquiryRows
     .filter((i) =>
       i.business_id
@@ -132,9 +137,11 @@ export default async function EditBusinessPage({
       body: i.body,
       urgent: i.urgent,
       when: i.preferred_time,
+      budget: i.budget_eur,
       createdAt: i.created_at,
       direct: i.business_id != null,
       revealed: revealed.has(i.id),
+      reply: replyByInquiry.get(i.id) ?? null,
     }));
 
   const primary = business.business_services

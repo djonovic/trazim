@@ -2,6 +2,7 @@
 
 import { updateTag } from "next/cache";
 import { z } from "zod";
+import { revalidateJobBoard } from "@/lib/queries/inquiries";
 import { pingIndexNow, profilePaths } from "@/lib/seo/indexnow";
 import { SPONSOR_SLOTS } from "@/lib/site";
 import { createAdminClient } from "@/lib/supabase/admin";
@@ -414,6 +415,7 @@ export async function moderateInquiry(
     business_id: data.business_id,
     note: parsed.data.note,
   });
+  revalidateJobBoard();
   return { ok: true };
 }
 

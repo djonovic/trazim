@@ -28,6 +28,17 @@ export const routing = defineRouting({
     "/[slug]": "/[slug]",
     "/[slug]/[page]": "/[slug]/[page]",
     "/b/[slug]": "/b/[slug]",
+    "/poslovi": { "sr-Latn-ME": "/poslovi", en: "/jobs", ru: "/zakazy" },
+    "/poslovi/[service]": {
+      "sr-Latn-ME": "/poslovi/[service]",
+      en: "/jobs/[service]",
+      ru: "/zakazy/[service]",
+    },
+    "/poslovi/[service]/[city]": {
+      "sr-Latn-ME": "/poslovi/[service]/[city]",
+      en: "/jobs/[service]/[city]",
+      ru: "/zakazy/[service]/[city]",
+    },
     "/cijene": { "sr-Latn-ME": "/cijene", en: "/prices", ru: "/ceny" },
     "/cijene/[slug]": {
       "sr-Latn-ME": "/cijene/[slug]",

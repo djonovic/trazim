@@ -30,7 +30,7 @@ import {
   setServicesAndCities,
   updateProfile,
 } from "@/app/actions/business";
-import { revealInquiry } from "@/app/actions/inquiries";
+import { respondToInquiry, revealInquiry } from "@/app/actions/inquiries";
 import { replyToReview } from "@/app/actions/reviews";
 import { Stars } from "@/components/business/review-list";
 import { MessengerField } from "@/components/panel/messenger-field";
@@ -87,9 +87,11 @@ export type EditorBusiness = {
     body: string;
     urgent: boolean;
     when: string | null;
+    budget: number | null;
     createdAt: string;
     direct: boolean;
     revealed: boolean;
+    reply: { body: string; created_at: string } | null;
   }[];
   reviews: {
     id: string;
@@ -1221,20 +1223,46 @@ function ShareTab({ business }: { business: EditorBusiness }) {
 
 function InquiriesTab({ business }: { business: EditorBusiness }) {
   const t = useTranslations("PanelInquiries");
+  const [filter, setFilter] = useState<"all" | "waiting" | "replied">("all");
   if (!business.inquiries.length)
     return (
       <p className="rounded-2xl border border-dashed p-6 text-center text-sm text-muted-foreground">
         {t("empty")}
       </p>
     );
+  const items = business.inquiries.filter((i) =>
+    filter === "waiting" ? !i.reply : filter === "replied" ? !!i.reply : true,
+  );
   return (
     <div className="space-y-4">
       <p className="text-sm text-muted-foreground">{t("intro")}</p>
-      <ul className="space-y-3">
-        {business.inquiries.map((i) => (
-          <InquiryCard key={i.id} inquiry={i} businessId={business.id} />
+      <div className="flex flex-wrap gap-2">
+        {(["all", "waiting", "replied"] as const).map((key) => (
+          <button
+            key={key}
+            type="button"
+            aria-pressed={filter === key}
+            onClick={() => setFilter(key)}
+            className={cn(
+              "rounded-full px-3 py-1 text-sm font-semibold",
+              filter === key
+                ? "bg-primary text-primary-foreground"
+                : "bg-muted text-muted-foreground",
+            )}
+          >
+            {t(`filter.${key}`)}
+          </button>
         ))}
-      </ul>
+      </div>
+      {items.length === 0 ? (
+        <p className="text-sm text-muted-foreground">{t("filterEmpty")}</p>
+      ) : (
+        <ul className="space-y-3">
+          {items.map((i) => (
+            <InquiryCard key={i.id} inquiry={i} businessId={business.id} />
+          ))}
+        </ul>
+      )}
     </div>
   );
 }
@@ -1254,8 +1282,21 @@ function InquiryCard({
     name: string | null;
   } | null>(null);
   const [error, setError] = useState<"limit" | "generic" | null>(null);
+  const [reply, setReply] = useState(inquiry.reply?.body ?? "");
+  const [sent, setSent] = useState(inquiry.reply?.body ?? null);
+  const [replyError, setReplyError] = useState<
+    "body" | "duplicate" | "generic" | null
+  >(null);
   const [pending, startTransition] = useTransition();
   const digits = contact?.phone.replace(/[^\d+]/g, "") ?? "";
+  const budget =
+    inquiry.budget == null
+      ? null
+      : format.number(inquiry.budget, {
+          style: "currency",
+          currency: "EUR",
+          maximumFractionDigits: 0,
+        });
 
   return (
     <li className="space-y-3 rounded-2xl border bg-white p-4">
@@ -1277,11 +1318,67 @@ function InquiryCard({
           {format.dateTime(new Date(inquiry.createdAt), dateFormat)}
           {inquiry.when &&
             ` · ${ti(`whenOptions.${inquiry.when}` as "whenOptions.asap")}`}
+          {budget && ` · ${t("budget", { amount: budget })}`}
         </span>
       </div>
       <p className="text-[15px] leading-relaxed whitespace-pre-line">
         {inquiry.body}
       </p>
+      {sent ? (
+        <p className="rounded-xl bg-secondary px-3 py-2 text-sm whitespace-pre-line">
+          <span className="font-semibold">{t("yourReply")}. </span>
+          {sent}
+        </p>
+      ) : (
+        <form
+          className="space-y-2"
+          onSubmit={(e) => {
+            e.preventDefault();
+            setReplyError(null);
+            if (reply.trim().length < 10) return setReplyError("body");
+            startTransition(async () => {
+              const res = await respondToInquiry(inquiry.id, businessId, reply);
+              if (!res.ok) {
+                setReplyError(
+                  res.error === "body" || res.error === "duplicate"
+                    ? res.error
+                    : "generic",
+                );
+                return;
+              }
+              setSent(reply.trim());
+            });
+          }}
+        >
+          <textarea
+            value={reply}
+            onChange={(e) => setReply(e.target.value)}
+            rows={3}
+            maxLength={2000}
+            placeholder={t("replyPlaceholder")}
+            className="w-full rounded-xl border bg-white px-3.5 py-2.5 text-[15px] outline-none focus:border-primary"
+          />
+          <div className="flex flex-wrap items-center gap-3">
+            <button
+              type="submit"
+              disabled={pending}
+              className="inline-flex h-10 items-center gap-2 rounded-full bg-primary px-4 text-sm font-semibold text-primary-foreground disabled:opacity-60"
+            >
+              {pending && <Loader2 className="size-4 animate-spin" />}
+              {t("reply")}
+            </button>
+            {replyError && (
+              <span role="alert" className="text-sm text-destructive">
+                {replyError === "body"
+                  ? t("replyShort")
+                  : replyError === "duplicate"
+                    ? t("replyDuplicate")
+                    : ti("errors.generic")}
+              </span>
+            )}
+          </div>
+        </form>
+      )}
       {contact ? (
         <div className="flex flex-wrap items-center gap-2">
           {contact.name && (

@@ -5,6 +5,7 @@ import { useTranslations } from "next-intl";
 import { useEffect, useState, useTransition } from "react";
 import { createInquiry, type InquiryInput } from "@/app/actions/inquiries";
 import { useAuth } from "@/components/auth/auth-provider";
+import { Link } from "@/i18n/navigation";
 import {
   Dialog,
   DialogContent,
@@ -21,6 +22,7 @@ type Draft = {
   cityId: number | null;
   body: string;
   preferredTime: When;
+  budget: string;
   urgent: boolean;
   phone: string;
   savedAt: number;
@@ -79,6 +81,7 @@ export function InquiryButton({
   const [city, setCity] = useState<number | null>(cityId ?? null);
   const [body, setBody] = useState("");
   const [when, setWhen] = useState<When>("asap");
+  const [budget, setBudget] = useState("");
   const [urgent, setUrgent] = useState(false);
   const [phone, setPhone] = useState("");
   const [error, setError] = useState<string | null>(null);
@@ -96,6 +99,7 @@ export function InquiryButton({
       setCity(draft.cityId);
       setBody(draft.body);
       setWhen(draft.preferredTime);
+      setBudget(draft.budget ?? "");
       setUrgent(draft.urgent);
       setPhone(draft.phone);
       setNotice(t("draftRestored"));
@@ -108,6 +112,14 @@ export function InquiryButton({
     if (!service) return setError(t("errors.service"));
     if (!city) return setError(t("errors.city"));
     if (body.trim().length < 20) return setError(t("errors.body"));
+    const budgetRaw = budget.trim();
+    let budgetEur: number | null = null;
+    if (budgetRaw) {
+      if (!/^\d+$/.test(budgetRaw)) return setError(t("errors.budget"));
+      budgetEur = Number(budgetRaw);
+      if (budgetEur < 1 || budgetEur > 100_000)
+        return setError(t("errors.budget"));
+    }
     if (phone.replace(/\D/g, "").length < 6) return setError(t("errors.phone"));
     if (!user) {
       try {
@@ -119,6 +131,7 @@ export function InquiryButton({
             cityId: city,
             body,
             preferredTime: when,
+            budget,
             urgent,
             phone,
             savedAt: Date.now(),
@@ -136,12 +149,15 @@ export function InquiryButton({
         businessId: businessId ?? null,
         body,
         preferredTime: when,
+        budgetEur,
         urgent,
         phone,
       });
       if (!res.ok) {
         setError(
-          ["body", "phone", "service", "city", "limit"].includes(res.error)
+          ["body", "phone", "service", "city", "limit", "budget"].includes(
+            res.error,
+          )
             ? t(`errors.${res.error}` as "errors.body")
             : t("errors.generic"),
         );
@@ -152,6 +168,7 @@ export function InquiryButton({
       } catch {}
       setOpen(false);
       setBody("");
+      setBudget("");
       setDone(
         businessId ? t("sentBusiness") : t("sent", { count: res.recipients }),
       );
@@ -179,9 +196,22 @@ export function InquiryButton({
         {businessId ? t("buttonBusiness") : t("button")}
       </button>
       {done && (
-        <p role="status" className="text-sm font-medium text-primary">
-          {done}
-        </p>
+        <div
+          role="status"
+          className="space-y-1 text-sm font-medium text-primary"
+        >
+          <p>{done}</p>
+          <p className="flex flex-wrap gap-x-3 font-semibold">
+            {!businessId && (
+              <Link href="/poslovi" className="underline">
+                {t("onTheBoard")}
+              </Link>
+            )}
+            <Link href="/moj-nalog" className="underline">
+              {t("seeResponses")}
+            </Link>
+          </p>
+        </div>
       )}
 
       <Dialog open={open} onOpenChange={setOpen}>
@@ -280,6 +310,16 @@ export function InquiryButton({
                 />
               </label>
             </div>
+            <label className="block space-y-1.5">
+              <span className="text-sm font-medium">{t("budget")}</span>
+              <input
+                inputMode="numeric"
+                className={field}
+                value={budget}
+                placeholder={t("budgetPlaceholder")}
+                onChange={(e) => setBudget(e.target.value)}
+              />
+            </label>
             <p className="text-xs text-muted-foreground">{t("phoneHint")}</p>
             <label className="flex items-center gap-2 text-sm">
               <input
