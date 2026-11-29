@@ -2326,5 +2326,268 @@ check(
   String(sentByCustomer),
 );
 
+// --- Phone notifications ------------------------------------------------------
+const bizToken = "ExponentPushToken[bizownertoken123456]";
+const mobileToken = "ExponentPushToken[seekertoken12345678]";
+const otherToken = "ExponentPushToken[othertoken123456789]";
+const pushPrefs = await one(
+  `select push_new_inquiries, push_inquiry_replies, push_messages from profiles where id=$1`,
+  [owner],
+);
+check(
+  "a new profile wants phone alerts",
+  pushPrefs.push_new_inquiries === true &&
+    pushPrefs.push_inquiry_replies === true &&
+    pushPrefs.push_messages === true,
+);
+const pushStolen = await as("authenticated", user2, () =>
+  db.query(`update profiles set push_messages=false where id=$1`, [owner]),
+);
+check(
+  "someone else can't change phone alerts",
+  pushStolen.affectedRows === 0 &&
+    (await one(`select push_messages from profiles where id=$1`, [owner]))
+      .push_messages === true,
+);
+check(
+  "a person can't insert a push token as a row",
+  await fails(
+    as("authenticated", owner, () =>
+      db.query(
+        `insert into device_push_tokens (user_id, token, app, platform)
+         values ($1, $2, 'biz', 'ios')`,
+        [owner, bizToken],
+      ),
+    ),
+  ),
+);
+check(
+  "registering needs a signed-in person and a real Expo token",
+  (await fails(
+    as("anon", null, () =>
+      db.query(`select register_device_push_token($1, 'biz', 'ios')`, [
+        bizToken,
+      ]),
+    ),
+  )) &&
+    (await fails(
+      as("authenticated", owner, () =>
+        db.query(`select register_device_push_token($1, 'biz', 'ios')`, [
+          "not-a-token",
+        ]),
+      ),
+    )) &&
+    (await fails(
+      as("authenticated", owner, () =>
+        db.query(`select register_device_push_token($1, 'web', 'ios')`, [
+          bizToken,
+        ]),
+      ),
+    )),
+);
+await as("authenticated", owner, () =>
+  db.query(`select register_device_push_token($1, 'biz', 'ios')`, [bizToken]),
+);
+await as("authenticated", owner, () =>
+  db.query(`select register_device_push_token($1, 'mobile', 'ios')`, [
+    mobileToken,
+  ]),
+);
+await as("authenticated", customer, () =>
+  db.query(`select register_device_push_token($1, 'mobile', 'android')`, [
+    otherToken,
+  ]),
+);
+const ownTokens = await as("authenticated", owner, () =>
+  db.query(`select token, app from device_push_tokens order by app`),
+);
+const hiddenTokens = await as("authenticated", customer, () =>
+  db.query(`select token from device_push_tokens where user_id=$1`, [owner]),
+);
+check(
+  "a person reads only their own push tokens",
+  ownTokens.rows.length === 2 && hiddenTokens.rows.length === 0,
+);
+await db.query(
+  `update device_push_tokens set last_seen = now() - interval '2 days' where token=$1`,
+  [bizToken],
+);
+await as("authenticated", customer, () =>
+  db.query(`select register_device_push_token($1, 'mobile', 'android')`, [
+    bizToken,
+  ]),
+);
+const moved = await one(
+  `select user_id, app, platform, last_seen > now() - interval '1 minute' as fresh
+   from device_push_tokens where token=$1`,
+  [bizToken],
+);
+check(
+  "the same phone moves to the account that just signed in",
+  moved.user_id === customer &&
+    moved.app === "mobile" &&
+    moved.platform === "android" &&
+    moved.fresh === true,
+);
+await as("authenticated", owner, () =>
+  db.query(`select register_device_push_token($1, 'biz', 'ios')`, [bizToken]),
+);
+const inquiryPush = (
+  await as("service_role", null, () =>
+    db.query(
+      `select business_id, owner_id, tokens from inquiry_push_recipients($1)`,
+      [mailInquiry],
+    ),
+  )
+).rows;
+check(
+  "a matching business with the Biz app is notified, not the seeker app",
+  inquiryPush.length === 1 &&
+    inquiryPush[0].business_id === biz &&
+    inquiryPush[0].owner_id === owner &&
+    sameTokens(inquiryPush[0].tokens, [bizToken]),
+);
+await db.query(`update profiles set push_new_inquiries=false where id=$1`, [
+  owner,
+]);
+check(
+  "turning inquiry alerts off leaves that business out",
+  (
+    await as("service_role", null, () =>
+      db.query(`select business_id from inquiry_push_recipients($1)`, [
+        mailInquiry,
+      ]),
+    )
+  ).rows.length === 0,
+);
+await db.query(`update profiles set push_new_inquiries=true where id=$1`, [
+  owner,
+]);
+check(
+  "seekers and visitors can't list push recipients",
+  (await fails(
+    as("authenticated", owner, () =>
+      db.query(`select * from inquiry_push_recipients($1)`, [mailInquiry]),
+    ),
+  )) &&
+    (await fails(
+      as("anon", null, () =>
+        db.query(`select * from inquiry_reply_push($1, $2)`, [
+          mailInquiry,
+          biz,
+        ]),
+      ),
+    )) &&
+    (await fails(
+      as("authenticated", customer, () =>
+        db.query(`select * from message_push($1)`, [firstMessage]),
+      ),
+    )),
+);
+const replyPush = (
+  await as("service_role", null, () =>
+    db.query(`select seeker_id, tokens from inquiry_reply_push($1, $2)`, [
+      mailInquiry,
+      biz,
+    ]),
+  )
+).rows;
+check(
+  "a reply notifies the seeker's phone, not the business app",
+  replyPush.length === 1 &&
+    replyPush[0].seeker_id === customer &&
+    sameTokens(replyPush[0].tokens, [otherToken]),
+);
+await db.query(`update profiles set push_inquiry_replies=false where id=$1`, [
+  customer,
+]);
+check(
+  "turning reply alerts off leaves the seeker out",
+  (
+    await as("service_role", null, () =>
+      db.query(`select seeker_id from inquiry_reply_push($1, $2)`, [
+        mailInquiry,
+        biz,
+      ]),
+    )
+  ).rows.length === 0,
+);
+const toBiz = (
+  await as("service_role", null, () =>
+    db.query(
+      `select recipient_id, for_business, tokens from message_push($1)`,
+      [firstMessage],
+    ),
+  )
+).rows;
+check(
+  "a customer message notifies the business app",
+  toBiz.length === 1 &&
+    toBiz[0].recipient_id === owner &&
+    toBiz[0].for_business === true &&
+    sameTokens(toBiz[0].tokens, [bizToken]),
+);
+const ownerReplyId = (
+  await one(
+    `select id from messages where conversation_id=$1 and sender_id=$2 order by created_at desc limit 1`,
+    [thread, owner],
+  )
+).id;
+const toSeeker = (
+  await as("service_role", null, () =>
+    db.query(`select recipient_id, for_business, tokens from message_push($1)`, [
+      ownerReplyId,
+    ]),
+  )
+).rows;
+check(
+  "a business reply notifies the seeker app",
+  toSeeker.length === 1 &&
+    toSeeker[0].recipient_id === customer &&
+    toSeeker[0].for_business === false &&
+    sameTokens(toSeeker[0].tokens, [otherToken]),
+);
+await db.query(`update profiles set push_messages=false where id=$1`, [owner]);
+check(
+  "turning message alerts off leaves that phone out",
+  (
+    await as("service_role", null, () =>
+      db.query(`select recipient_id from message_push($1)`, [firstMessage]),
+    )
+  ).rows.length === 0,
+);
+await as("authenticated", customer, () =>
+  db.query(`select unregister_device_push_token($1)`, [bizToken]),
+);
+const stillThere = await one(
+  `select user_id from device_push_tokens where token=$1`,
+  [bizToken],
+);
+check(
+  "someone else can't remove a push token",
+  stillThere.user_id === owner,
+);
+await as("authenticated", owner, () =>
+  db.query(`select unregister_device_push_token($1)`, [bizToken]),
+);
+check(
+  "signing out removes that person's token",
+  (
+    await one(`select count(*)::int n from device_push_tokens where token=$1`, [
+      bizToken,
+    ])
+  ).n === 0 &&
+    (await fails(
+      as("anon", null, () =>
+        db.query(`select unregister_device_push_token($1)`, [otherToken]),
+      ),
+    )),
+);
+
+function sameTokens(value, expected) {
+  const list = Array.isArray(value) ? value : [];
+  return list.length === expected.length && expected.every((t) => list.includes(t));
+}
+
 console.log(failures ? `\n${failures} FAILED` : "\nAll checks passed");
 process.exit(failures ? 1 : 0);

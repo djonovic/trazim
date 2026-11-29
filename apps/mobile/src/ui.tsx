@@ -17,6 +17,7 @@ import { useAuth } from "@/auth";
 import { revealContact, type Channels } from "@/data";
 import { haptic } from "@/haptics";
 import { useI18n, type MessageKey } from "@/i18n";
+import { forgetPushToken } from "@/push-token";
 import { supabase } from "@/supabase";
 import { colors, font } from "@/theme";
 
@@ -585,6 +586,7 @@ const outline = {
 };
 
 export async function signOut() {
+  await forgetPushToken().catch(() => {});
   await supabase?.auth.signOut();
 }
 

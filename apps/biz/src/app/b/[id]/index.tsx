@@ -7,7 +7,9 @@ import { sitePath } from "@/config";
 import {
   loadBusinesses,
   loadEmailPref,
+  loadPushPref,
   saveEmailPref,
+  savePushPref,
   type BizCard,
 } from "@/data";
 import { useNavTitle } from "@/chrome";
@@ -31,6 +33,7 @@ export default function BusinessScreen() {
   const [row, setRow] = useState<BizCard | null | undefined>(undefined);
   useNavTitle(row?.name ?? t("dashboardTitle"));
   const [emails, setEmails] = useState(true);
+  const [pushes, setPushes] = useState(true);
   const [error, setError] = useState(false);
 
   useEffect(() => {
@@ -39,10 +42,12 @@ export default function BusinessScreen() {
     Promise.all([
       loadBusinesses(auth.userId, locale),
       loadEmailPref(auth.userId),
+      loadPushPref(auth.userId),
     ])
-      .then(([list, pref]) => {
+      .then(([list, pref, push]) => {
         if (!active) return;
         setEmails(pref);
+        setPushes(push);
         setRow(list.find((item) => item.id === id) ?? null);
       })
       .catch(() => {
@@ -83,11 +88,19 @@ export default function BusinessScreen() {
           </View>
           <EmailToggle
             value={emails}
+            push={pushes}
             onChange={async (next) => {
               const previous = emails;
               setEmails(next);
               const ok = await saveEmailPref(auth.userId!, next);
               if (!ok) setEmails(previous);
+              return ok;
+            }}
+            onPushChange={async (next) => {
+              const previous = pushes;
+              setPushes(next);
+              const ok = await savePushPref(auth.userId!, next);
+              if (!ok) setPushes(previous);
               return ok;
             }}
           />

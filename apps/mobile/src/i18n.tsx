@@ -215,6 +215,15 @@ const me = {
     "Kad ti biznis pošalje poruku, šaljemo mejl sa linkom na razgovor.",
   emailOn: "Uključeno",
   emailOff: "Isključeno",
+  pushTitle: "Obavještenja na telefon",
+  pushBody:
+    "Javićemo ti kad biznis odgovori na upit ili kad stigne nova poruka. Možeš da isključiš ovo kad hoćeš.",
+  pushAllow: "Uključi",
+  pushLater: "Ne sada",
+  pushError: "Obavještenja nisu uključena na ovom uređaju.",
+  pushMessages: "Obavještenja za nove poruke",
+  pushMessagesHint:
+    "Kad ti biznis pošalje poruku, stiže obavještenje koje otvara razgovor.",
 };
 
 type Message = typeof me;
@@ -423,6 +432,15 @@ const en: Message = {
     "When a business messages you, we email a link to the conversation.",
   emailOn: "On",
   emailOff: "Off",
+  pushTitle: "Notifications on your phone",
+  pushBody:
+    "We'll tell you when a business replies to a request or when a new message arrives. You can turn this off whenever you want.",
+  pushAllow: "Turn on",
+  pushLater: "Not now",
+  pushError: "Notifications aren't available on this device.",
+  pushMessages: "Notifications for new messages",
+  pushMessagesHint:
+    "When a business messages you, a notification opens the conversation.",
 };
 
 const ru: Message = {
@@ -631,6 +649,15 @@ const ru: Message = {
     "Когда бизнес вам пишет, мы отправляем письмо со ссылкой на переписку.",
   emailOn: "Включено",
   emailOff: "Выключено",
+  pushTitle: "Уведомления на телефон",
+  pushBody:
+    "Сообщим, когда бизнес ответит на заявку или придёт новое сообщение. Это можно выключить в любой момент.",
+  pushAllow: "Включить",
+  pushLater: "Не сейчас",
+  pushError: "На этом устройстве уведомления недоступны.",
+  pushMessages: "Уведомления о новых сообщениях",
+  pushMessagesHint:
+    "Когда бизнес вам пишет, уведомление открывает переписку.",
 };
 
 const all: Record<Locale, Message> = { "sr-Latn-ME": me, en, ru };

@@ -5,7 +5,9 @@ import { useAuth } from "@/auth";
 import {
   listConversations,
   loadMessagePref,
+  loadPushMessagePref,
   saveMessagePref,
+  savePushMessagePref,
   type ConversationRow,
 } from "@/data";
 import { useI18n } from "@/i18n";
@@ -18,19 +20,23 @@ export default function MessagesScreen() {
   const router = useRouter();
   const [rows, setRows] = useState<ConversationRow[] | null>(null);
   const [emails, setEmails] = useState(true);
+  const [pushes, setPushes] = useState(true);
   const [error, setError] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
 
   const load = useCallback(
     async (fresh = false) => {
+      void fresh;
       if (!userId) return;
       try {
-        const [list, pref] = await Promise.all([
+        const [list, pref, push] = await Promise.all([
           listConversations("user"),
-          fresh ? loadMessagePref(userId) : loadMessagePref(userId),
+          loadMessagePref(userId),
+          loadPushMessagePref(userId),
         ]);
         setRows(list.filter((row) => row.last_message_at));
         setEmails(pref);
+        setPushes(push);
         setError(false);
       } catch {
         setError(true);
@@ -101,6 +107,19 @@ export default function MessagesScreen() {
               setEmails(next);
               const ok = await saveMessagePref(userId, next);
               if (!ok) setEmails(previous);
+            }}
+          />
+          <MailSwitch
+            value={pushes}
+            label={t("pushMessages")}
+            hint={t("pushMessagesHint")}
+            onLabel={t("emailOn")}
+            offLabel={t("emailOff")}
+            onChange={async (next) => {
+              const previous = pushes;
+              setPushes(next);
+              const ok = await savePushMessagePref(userId, next);
+              if (!ok) setPushes(previous);
             }}
           />
           {error ? <Notice text={t("loadError")} /> : null}

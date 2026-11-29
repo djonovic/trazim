@@ -14,6 +14,7 @@
     "db:seed:generate": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/generate-seed.ts",
     "test:db": "pnpm db:seed:generate && node supabase/tests/db.test.mjs",
     "test:stripe": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON tests/stripe-webhook.test.ts",
+    "test:push": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON tests/push-send.test.ts",
     "db:demo": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/demo-data.ts",
     "test:e2e": "node tests/e2e/panel.test.mjs && node tests/e2e/reviews-admin.test.mjs",
     "admin:set": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/set-admin.ts",

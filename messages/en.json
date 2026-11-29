@@ -356,6 +356,11 @@
     "emailTitle": "Email notifications",
     "emailReplies": "A reply to my request",
     "emailRepliesHint": "When a business replies, we email you a link to My account.",
+    "pushTitle": "Phone notifications",
+    "pushReplies": "Notification: a reply to my request",
+    "pushRepliesHint": "When a business replies, the Tražim app notifies you and opens your requests.",
+    "pushMessages": "Notification: new messages",
+    "pushMessagesHint": "When someone messages you, the Tražim app notifies you and opens the conversation.",
     "messages": "Messages"
   },
   "Wizard": {
@@ -433,6 +438,11 @@
     "emailTitle": "Email notifications",
     "emailInquiries": "New requests for my businesses",
     "emailInquiriesHint": "When someone needs a service you offer in a town where you work, we email a link to that request in your panel. This covers every business on your account.",
+    "pushTitle": "Phone notifications",
+    "pushInquiries": "Notification: new requests",
+    "pushInquiriesHint": "When someone needs a service you offer, the Tražim Biz app notifies you and opens that request.",
+    "pushMessages": "Notification: new messages",
+    "pushMessagesHint": "When someone messages you, the Tražim Biz app notifies you and opens the conversation.",
     "inbox": "Messages",
     "completeTitle": "Profile is {done} of {total} complete",
     "completeHint": "A description, hours, price list and photos make it easier to find you and get in touch.",
@@ -826,6 +836,26 @@
         "heading": "You have a new message",
         "body": "{business} sent you a message."
       }
+    }
+  },
+  "Push": {
+    "someone": "Someone",
+    "inquiryNew": {
+      "title": "New request: {service}",
+      "body": "{business} · {place}",
+      "urgent": "Urgent."
+    },
+    "inquiryReply": {
+      "title": "{business} replied",
+      "body": "{excerpt}"
+    },
+    "messageToBusiness": {
+      "title": "New message for {business}",
+      "body": "{sender}: {excerpt}"
+    },
+    "messageToUser": {
+      "title": "New message from {business}",
+      "body": "{excerpt}"
     }
   },
   "Messages": {
