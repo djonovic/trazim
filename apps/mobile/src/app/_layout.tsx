@@ -17,6 +17,7 @@ import { AuthProvider, useAuth } from "@/auth";
 import { BootSplash, LocaleSwitch } from "@/chrome";
 import { loadTaxonomy } from "@/data";
 import { I18nProvider } from "@/i18n";
+import { PushSetup } from "@/push";
 import { colors, font } from "@/theme";
 
 SplashScreen.preventAutoHideAsync().catch(() => {});
@@ -75,6 +76,7 @@ export default function RootLayout() {
                     options={{ headerBackVisible: false }}
                   />
                 </Stack>
+                <PushSetup />
               </View>
             </View>
           </Boot>

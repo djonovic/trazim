@@ -16,6 +16,7 @@ import {
 import { LOCALES, type Locale } from "@trazim/shared";
 import { haptic } from "@/haptics";
 import { useI18n, type MessageKey } from "@/i18n";
+import { forgetPushToken } from "@/push-token";
 import { supabase } from "@/supabase";
 import { colors, font } from "@/theme";
 
@@ -112,7 +113,7 @@ export function Header({
       </View>
       {account ? (
         <Pressable
-          onPress={() => supabase?.auth.signOut()}
+          onPress={() => signOut()}
           accessibilityRole="button"
           hitSlop={6}
         >
@@ -123,6 +124,11 @@ export function Header({
       ) : null}
     </View>
   );
+}
+
+export async function signOut() {
+  await forgetPushToken().catch(() => {});
+  await supabase?.auth.signOut();
 }
 
 export function Button({

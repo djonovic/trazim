@@ -17,6 +17,7 @@ import { AuthProvider, useAuth } from "@/auth";
 import { BootSplash, LocaleSwitch } from "@/chrome";
 import { rememberLocale } from "@/data";
 import { I18nProvider, useI18n } from "@/i18n";
+import { PushSetup } from "@/push";
 import { colors, font } from "@/theme";
 
 SplashScreen.preventAutoHideAsync().catch(() => {});
@@ -77,6 +78,7 @@ export default function RootLayout() {
                   />
                   <Stack.Screen name="login" options={{ headerShown: false }} />
                 </Stack>
+                <PushSetup />
               </View>
             </View>
           </Boot>

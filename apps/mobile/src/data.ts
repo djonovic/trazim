@@ -1066,3 +1066,21 @@ export async function saveMessagePref(userId: string, enabled: boolean) {
     .eq("id", userId);
   return !error;
 }
+
+export async function loadPushMessagePref(userId: string) {
+  const { data, error } = await db()
+    .from("profiles")
+    .select("push_messages")
+    .eq("id", userId)
+    .maybeSingle();
+  if (error) throw new Error(error.message);
+  return data?.push_messages ?? true;
+}
+
+export async function savePushMessagePref(userId: string, enabled: boolean) {
+  const { error } = await db()
+    .from("profiles")
+    .update({ push_messages: enabled })
+    .eq("id", userId);
+  return !error;
+}

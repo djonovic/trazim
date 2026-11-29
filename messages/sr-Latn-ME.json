@@ -356,6 +356,11 @@
     "emailTitle": "Mejl obavještenja",
     "emailReplies": "Odgovor na moj upit",
     "emailRepliesHint": "Kad biznis odgovori, šaljemo ti mejl sa linkom na Moj nalog.",
+    "pushTitle": "Obavještenja na telefon",
+    "pushReplies": "Obavještenje: odgovor na moj upit",
+    "pushRepliesHint": "Kad biznis odgovori, stiže obavještenje u aplikaciji Tražim i otvara tvoje upite.",
+    "pushMessages": "Obavještenje: nove poruke",
+    "pushMessagesHint": "Kad ti neko pošalje poruku, stiže obavještenje u aplikaciji Tražim i otvara razgovor.",
     "messages": "Poruke"
   },
   "Wizard": {
@@ -433,6 +438,11 @@
     "emailTitle": "Mejl obavještenja",
     "emailInquiries": "Novi upiti za moje biznise",
     "emailInquiriesHint": "Kad neko traži uslugu koju nudiš u gradu gdje radiš, šaljemo mejl sa linkom na taj upit u panelu. Važi za sve tvoje biznise.",
+    "pushTitle": "Obavještenja na telefon",
+    "pushInquiries": "Obavještenje: novi upiti",
+    "pushInquiriesHint": "Kad neko traži uslugu koju nudiš, stiže obavještenje u aplikaciji Tražim Biz i otvara taj upit.",
+    "pushMessages": "Obavještenje: nove poruke",
+    "pushMessagesHint": "Kad ti neko pošalje poruku, stiže obavještenje u aplikaciji Tražim Biz i otvara razgovor.",
     "inbox": "Poruke",
     "completeTitle": "Profil je popunjen {done} od {total}",
     "completeHint": "Opis, radno vrijeme, cjenovnik i slike pomažu da te nađu i kontaktiraju.",
@@ -826,6 +836,26 @@
         "heading": "Stigla je poruka",
         "body": "{business} ti šalje poruku."
       }
+    }
+  },
+  "Push": {
+    "someone": "Neko",
+    "inquiryNew": {
+      "title": "Novi upit: {service}",
+      "body": "{business} · {place}",
+      "urgent": "Hitno."
+    },
+    "inquiryReply": {
+      "title": "{business} je odgovorio",
+      "body": "{excerpt}"
+    },
+    "messageToBusiness": {
+      "title": "Nova poruka za {business}",
+      "body": "{sender}: {excerpt}"
+    },
+    "messageToUser": {
+      "title": "Nova poruka od {business}",
+      "body": "{excerpt}"
     }
   },
   "Messages": {

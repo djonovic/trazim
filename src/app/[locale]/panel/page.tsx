@@ -62,7 +62,9 @@ export default async function PanelPage({
     await Promise.all([
       supabase
         .from("profiles")
-        .select("email_new_inquiries, email_messages")
+        .select(
+          "email_new_inquiries, email_messages, push_new_inquiries, push_messages",
+        )
         .eq("id", user.id)
         .maybeSingle(),
       getMyBusinesses(user.id),
@@ -146,6 +148,19 @@ export default async function PanelPage({
           initial={prefs?.email_messages ?? true}
           label={tm("emailMessages")}
           hint={tm("emailMessagesHint")}
+        />
+        <h2 className="pt-2 text-xl font-bold">{t("pushTitle")}</h2>
+        <EmailPrefToggle
+          field="push_new_inquiries"
+          initial={prefs?.push_new_inquiries ?? true}
+          label={t("pushInquiries")}
+          hint={t("pushInquiriesHint")}
+        />
+        <EmailPrefToggle
+          field="push_messages"
+          initial={prefs?.push_messages ?? true}
+          label={t("pushMessages")}
+          hint={t("pushMessagesHint")}
         />
       </section>
 

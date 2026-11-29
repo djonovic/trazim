@@ -209,6 +209,18 @@ const me = {
   emailMessages: "Mejl za nove poruke",
   emailMessagesHint:
     "Kad ti mušterija pošalje poruku, šaljemo mejl sa linkom na razgovor.",
+  pushTitle: "Obavještenja na telefon",
+  pushBody:
+    "Javićemo ti kad stigne upit za tvoj biznis ili nova poruka. Možeš da isključiš ovo kad hoćeš.",
+  pushAllow: "Uključi",
+  pushLater: "Ne sada",
+  pushError: "Obavještenja nisu uključena na ovom uređaju.",
+  pushInquiries: "Obavještenja za nove upite",
+  pushInquiriesHint:
+    "Kad neko traži uslugu koju nudiš, stiže obavještenje koje otvara upit.",
+  pushMessages: "Obavještenja za nove poruke",
+  pushMessagesHint:
+    "Kad ti mušterija pošalje poruku, stiže obavještenje koje otvara razgovor.",
 };
 
 const en: Message = {
@@ -413,6 +425,18 @@ const en: Message = {
   emailMessages: "Email for new messages",
   emailMessagesHint:
     "When a customer messages you, we email a link to the conversation.",
+  pushTitle: "Notifications on your phone",
+  pushBody:
+    "We'll tell you when a request comes in for your business or a new message arrives. You can turn this off whenever you want.",
+  pushAllow: "Turn on",
+  pushLater: "Not now",
+  pushError: "Notifications aren't available on this device.",
+  pushInquiries: "Notifications for new requests",
+  pushInquiriesHint:
+    "When someone needs a service you offer, a notification opens the request.",
+  pushMessages: "Notifications for new messages",
+  pushMessagesHint:
+    "When a customer messages you, a notification opens the conversation.",
 };
 
 const ru: Message = {
@@ -616,6 +640,18 @@ const ru: Message = {
   emailMessages: "Письма о новых сообщениях",
   emailMessagesHint:
     "Когда клиент вам пишет, мы отправляем письмо со ссылкой на переписку.",
+  pushTitle: "Уведомления на телефон",
+  pushBody:
+    "Сообщим, когда придёт заявка на ваш бизнес или новое сообщение. Это можно выключить в любой момент.",
+  pushAllow: "Включить",
+  pushLater: "Не сейчас",
+  pushError: "На этом устройстве уведомления недоступны.",
+  pushInquiries: "Уведомления о новых заявках",
+  pushInquiriesHint:
+    "Когда кто-то ищет вашу услугу, уведомление открывает заявку.",
+  pushMessages: "Уведомления о новых сообщениях",
+  pushMessagesHint:
+    "Когда клиент вам пишет, уведомление открывает переписку.",
 };
 
 type Message = typeof me;

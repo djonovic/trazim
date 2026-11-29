@@ -622,6 +622,38 @@ export type Database = {
           },
         ];
       };
+      device_push_tokens: {
+        Row: {
+          app: string;
+          last_seen: string;
+          platform: string;
+          token: string;
+          user_id: string;
+        };
+        Insert: {
+          app: string;
+          last_seen?: string;
+          platform: string;
+          token: string;
+          user_id: string;
+        };
+        Update: {
+          app?: string;
+          last_seen?: string;
+          platform?: string;
+          token?: string;
+          user_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "device_push_tokens_user_id_fkey";
+            columns: ["user_id"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       email_sends: {
         Row: {
           business_id: string | null;
@@ -967,6 +999,9 @@ export type Database = {
           full_name: string | null;
           id: string;
           locale: string;
+          push_inquiry_replies: boolean;
+          push_messages: boolean;
+          push_new_inquiries: boolean;
           role: Database["public"]["Enums"]["user_role"];
           updated_at: string;
         };
@@ -979,6 +1014,9 @@ export type Database = {
           full_name?: string | null;
           id: string;
           locale?: string;
+          push_inquiry_replies?: boolean;
+          push_messages?: boolean;
+          push_new_inquiries?: boolean;
           role?: Database["public"]["Enums"]["user_role"];
           updated_at?: string;
         };
@@ -991,6 +1029,9 @@ export type Database = {
           full_name?: string | null;
           id?: string;
           locale?: string;
+          push_inquiry_replies?: boolean;
+          push_messages?: boolean;
+          push_new_inquiries?: boolean;
           role?: Database["public"]["Enums"]["user_role"];
           updated_at?: string;
         };
@@ -1755,6 +1796,55 @@ export type Database = {
       send_message: {
         Args: { p_body: string; p_conversation_id: string };
         Returns: string;
+      };
+      inquiry_push_recipients: {
+        Args: { p_inquiry_id: string };
+        Returns: {
+          business_id: string;
+          business_name: string;
+          city_locative_me: string;
+          city_name_en: string;
+          city_name_ru: string;
+          locale: string;
+          owner_id: string;
+          service_name_en: string;
+          service_name_me: string;
+          service_name_ru: string;
+          tokens: string[];
+          urgent: boolean;
+        }[];
+      };
+      inquiry_reply_push: {
+        Args: { p_business_id: string; p_inquiry_id: string };
+        Returns: {
+          business_name: string;
+          locale: string;
+          reply_body: string;
+          seeker_id: string;
+          tokens: string[];
+        }[];
+      };
+      message_push: {
+        Args: { p_message_id: string };
+        Returns: {
+          body: string;
+          business_id: string;
+          business_name: string;
+          conversation_id: string;
+          for_business: boolean;
+          locale: string;
+          recipient_id: string;
+          sender_name: string;
+          tokens: string[];
+        }[];
+      };
+      register_device_push_token: {
+        Args: { p_app: string; p_platform: string; p_token: string };
+        Returns: undefined;
+      };
+      unregister_device_push_token: {
+        Args: { p_token: string };
+        Returns: undefined;
       };
       inquiry_mail_recipients: {
         Args: { p_inquiry_id: string };

@@ -11,7 +11,13 @@ export function EmailPrefToggle({
   label,
   hint,
 }: {
-  field: "email_new_inquiries" | "email_inquiry_replies" | "email_messages";
+  field:
+    | "email_new_inquiries"
+    | "email_inquiry_replies"
+    | "email_messages"
+    | "push_new_inquiries"
+    | "push_inquiry_replies"
+    | "push_messages";
   initial: boolean;
   label: string;
   hint: string;

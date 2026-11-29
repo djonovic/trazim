@@ -7,7 +7,15 @@ import { haptic } from "@/haptics";
 import { useI18n } from "@/i18n";
 import { isConfigured, supabase } from "@/supabase";
 import { colors } from "@/theme";
-import { Button, Field, GoogleButton, Notice, OrDivider, T } from "@/ui";
+import {
+  Button,
+  Field,
+  GoogleButton,
+  Notice,
+  OrDivider,
+  T,
+  signOut,
+} from "@/ui";
 
 const NEXT_KEY = "trazimbiz.auth.next";
 
@@ -74,11 +82,7 @@ export default function AccountScreen() {
           {t("tabAccount")}
         </T>
         <T style={{ color: colors.muted, lineHeight: 22 }}>{signedIn}</T>
-        <Button
-          label={t("logout")}
-          tone="ghost"
-          onPress={() => supabase?.auth.signOut()}
-        />
+        <Button label={t("logout")} tone="ghost" onPress={() => signOut()} />
       </View>
     );
   }

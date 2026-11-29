@@ -53,7 +53,9 @@ export default async function AccountPage({
   ] = await Promise.all([
     supabase
       .from("profiles")
-      .select("full_name, email_inquiry_replies, email_messages")
+      .select(
+        "full_name, email_inquiry_replies, email_messages, push_inquiry_replies, push_messages",
+      )
       .eq("id", user.id)
       .maybeSingle(),
     supabase
@@ -124,6 +126,19 @@ export default async function AccountPage({
           initial={profile?.email_messages ?? true}
           label={tm("emailMessages")}
           hint={tm("emailMessagesHint")}
+        />
+        <h2 className="pt-2 text-xl font-bold">{t("pushTitle")}</h2>
+        <EmailPrefToggle
+          field="push_inquiry_replies"
+          initial={profile?.push_inquiry_replies ?? true}
+          label={t("pushReplies")}
+          hint={t("pushRepliesHint")}
+        />
+        <EmailPrefToggle
+          field="push_messages"
+          initial={profile?.push_messages ?? true}
+          label={t("pushMessages")}
+          hint={t("pushMessagesHint")}
         />
       </section>
       <section className="space-y-3">

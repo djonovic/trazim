@@ -7,7 +7,9 @@ import { newBusinessPath } from "@/config";
 import {
   loadBusinesses,
   loadEmailPref,
+  loadPushPref,
   saveEmailPref,
+  savePushPref,
   type BizCard,
 } from "@/data";
 import { useI18n } from "@/i18n";
@@ -21,6 +23,7 @@ export default function DashboardScreen() {
   const router = useRouter();
   const [rows, setRows] = useState<BizCard[] | null>(null);
   const [emails, setEmails] = useState(true);
+  const [pushes, setPushes] = useState(true);
   const [error, setError] = useState(false);
   const [attempt, setAttempt] = useState(0);
   const [refreshing, setRefreshing] = useState(false);
@@ -31,10 +34,12 @@ export default function DashboardScreen() {
     Promise.all([
       loadBusinesses(auth.userId, locale, attempt > 0),
       loadEmailPref(auth.userId, attempt > 0),
+      loadPushPref(auth.userId, attempt > 0),
     ])
-      .then(([list, pref]) => {
+      .then(([list, pref, push]) => {
         if (!active) return;
         setEmails(pref);
+        setPushes(push);
         setError(false);
         if (list.length === 1 && attempt === 0) {
           router.replace(`/b/${list[0].id}`);
@@ -97,11 +102,19 @@ export default function DashboardScreen() {
         </T>
         <EmailToggle
           value={emails}
+          push={pushes}
           onChange={async (next) => {
             const previous = emails;
             setEmails(next);
             const ok = await saveEmailPref(auth.userId!, next);
             if (!ok) setEmails(previous);
+            return ok;
+          }}
+          onPushChange={async (next) => {
+            const previous = pushes;
+            setPushes(next);
+            const ok = await savePushPref(auth.userId!, next);
+            if (!ok) setPushes(previous);
             return ok;
           }}
         />
@@ -149,52 +162,97 @@ export default function DashboardScreen() {
 
 export function EmailToggle({
   value,
+  push,
   onChange,
+  onPushChange,
 }: {
   value: boolean;
+  push: boolean;
   onChange: (next: boolean) => Promise<boolean>;
+  onPushChange: (next: boolean) => Promise<boolean>;
 }) {
   const { t } = useI18n();
   const [error, setError] = useState(false);
+  const [pushError, setPushError] = useState(false);
   const [pending, setPending] = useState(false);
+  const [pushPending, setPushPending] = useState(false);
   return (
-    <Card>
-      <T weight="bold" style={{ fontSize: 18 }}>
-        {t("emailTitle")}
-      </T>
-      <T style={{ color: colors.muted, lineHeight: 20 }}>
-        {t("emailInquiriesHint")}
-      </T>
-      <Pressable
-        accessibilityRole="switch"
-        accessibilityLabel={t("emailInquiries")}
-        accessibilityState={{ checked: value, disabled: pending }}
-        disabled={pending}
-        onPress={() => {
-          setPending(true);
-          setError(false);
-          onChange(!value).then((ok) => {
-            setError(!ok);
-            setPending(false);
-          });
-        }}
-        style={{
-          flexDirection: "row",
-          alignItems: "center",
-          gap: 12,
-          opacity: pending ? 0.6 : 1,
-        }}
-      >
-        <View style={{ flex: 1, gap: 2 }}>
-          <T>{t("emailInquiries")}</T>
-          <T style={{ color: colors.muted, fontSize: 13 }}>
-            {value ? t("emailOn") : t("emailOff")}
-          </T>
-        </View>
-        <TrackSwitch on={value} />
-      </Pressable>
-      {error ? <Notice text={t("saveError")} /> : null}
-    </Card>
+    <>
+      <Card>
+        <T weight="bold" style={{ fontSize: 18 }}>
+          {t("emailTitle")}
+        </T>
+        <T style={{ color: colors.muted, lineHeight: 20 }}>
+          {t("emailInquiriesHint")}
+        </T>
+        <Pressable
+          accessibilityRole="switch"
+          accessibilityLabel={t("emailInquiries")}
+          accessibilityState={{ checked: value, disabled: pending }}
+          disabled={pending}
+          onPress={() => {
+            setPending(true);
+            setError(false);
+            onChange(!value).then((ok) => {
+              setError(!ok);
+              setPending(false);
+            });
+          }}
+          style={{
+            flexDirection: "row",
+            alignItems: "center",
+            gap: 12,
+            opacity: pending ? 0.6 : 1,
+          }}
+        >
+          <View style={{ flex: 1, gap: 2 }}>
+            <T>{t("emailInquiries")}</T>
+            <T style={{ color: colors.muted, fontSize: 13 }}>
+              {value ? t("emailOn") : t("emailOff")}
+            </T>
+          </View>
+          <TrackSwitch on={value} />
+        </Pressable>
+        {error ? <Notice text={t("saveError")} /> : null}
+      </Card>
+      <Card>
+        <T weight="bold" style={{ fontSize: 18 }}>
+          {t("pushTitle")}
+        </T>
+        <T style={{ color: colors.muted, lineHeight: 20 }}>
+          {t("pushInquiriesHint")}
+        </T>
+        <Pressable
+          accessibilityRole="switch"
+          accessibilityLabel={t("pushInquiries")}
+          accessibilityState={{ checked: push, disabled: pushPending }}
+          disabled={pushPending}
+          onPress={() => {
+            setPushPending(true);
+            setPushError(false);
+            onPushChange(!push).then((ok) => {
+              setPushError(!ok);
+              setPushPending(false);
+            });
+          }}
+          style={{
+            flexDirection: "row",
+            alignItems: "center",
+            gap: 12,
+            opacity: pushPending ? 0.6 : 1,
+          }}
+        >
+          <View style={{ flex: 1, gap: 2 }}>
+            <T>{t("pushInquiries")}</T>
+            <T style={{ color: colors.muted, fontSize: 13 }}>
+              {push ? t("emailOn") : t("emailOff")}
+            </T>
+          </View>
+          <TrackSwitch on={push} />
+        </Pressable>
+        {pushError ? <Notice text={t("saveError")} /> : null}
+      </Card>
+    </>
   );
 }
 

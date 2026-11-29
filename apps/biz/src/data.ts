@@ -207,6 +207,34 @@ export async function saveEmailPref(userId: string, enabled: boolean) {
   return !error;
 }
 
+export function loadPushPref(userId: string, fresh = false) {
+  return cachedQuery(
+    `push-pref:${userId}`,
+    60_000,
+    () => readPushPref(userId),
+    { fresh },
+  );
+}
+
+async function readPushPref(userId: string) {
+  const { data, error } = await db()
+    .from("profiles")
+    .select("push_new_inquiries")
+    .eq("id", userId)
+    .maybeSingle();
+  if (error) throw new Error(error.message);
+  return data?.push_new_inquiries ?? true;
+}
+
+export async function savePushPref(userId: string, enabled: boolean) {
+  const { error } = await db()
+    .from("profiles")
+    .update({ push_new_inquiries: enabled })
+    .eq("id", userId);
+  if (!error) writeQuery(`push-pref:${userId}`, enabled);
+  return !error;
+}
+
 export async function rememberLocale(userId: string, locale: Locale) {
   await db()
     .from("profiles")
@@ -1097,6 +1125,24 @@ export async function saveMessagePref(userId: string, enabled: boolean) {
   const { error } = await db()
     .from("profiles")
     .update({ email_messages: enabled })
+    .eq("id", userId);
+  return !error;
+}
+
+export async function loadPushMessagePref(userId: string) {
+  const { data, error } = await db()
+    .from("profiles")
+    .select("push_messages")
+    .eq("id", userId)
+    .maybeSingle();
+  if (error) throw new Error(error.message);
+  return data?.push_messages ?? true;
+}
+
+export async function savePushMessagePref(userId: string, enabled: boolean) {
+  const { error } = await db()
+    .from("profiles")
+    .update({ push_messages: enabled })
     .eq("id", userId);
   return !error;
 }

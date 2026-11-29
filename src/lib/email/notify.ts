@@ -4,6 +4,11 @@ import { getPathname } from "@/i18n/navigation";
 import type { Locale } from "@/i18n/routing";
 import { absoluteUrl } from "@/lib/seo/metadata";
 import { createAdminClient } from "@/lib/supabase/admin";
+import {
+  sendInquiryPush,
+  sendMessagePush,
+  sendReplyPush,
+} from "@/lib/push/notify";
 import { deliverEmail, willSendMail } from "./deliver";
 import {
   asLocale,
@@ -148,14 +153,19 @@ async function sendInquiryReply(inquiryId: string, businessId: string) {
   if (sent) await markSent(key);
 }
 
+async function settle(label: string, task: () => Promise<void>) {
+  try {
+    await task();
+  } catch (e) {
+    console.error(label, e instanceof Error ? e.message : e);
+  }
+}
+
 /** After the inquiry row is stored. Failures stay in the log. */
 export function notifyNewInquiry(inquiryId: string) {
   after(async () => {
-    try {
-      await sendNewInquiry(inquiryId);
-    } catch (e) {
-      console.error("inquiry email failed", e instanceof Error ? e.message : e);
-    }
+    await settle("inquiry email failed", () => sendNewInquiry(inquiryId));
+    await settle("inquiry push failed", () => sendInquiryPush(inquiryId));
   });
 }
 
@@ -201,21 +211,19 @@ async function sendNewMessage(messageId: string) {
 /** After the reply row is stored. Failures stay in the log. */
 export function notifyInquiryReply(inquiryId: string, businessId: string) {
   after(async () => {
-    try {
-      await sendInquiryReply(inquiryId, businessId);
-    } catch (e) {
-      console.error("reply email failed", e instanceof Error ? e.message : e);
-    }
+    await settle("reply email failed", () =>
+      sendInquiryReply(inquiryId, businessId),
+    );
+    await settle("reply push failed", () =>
+      sendReplyPush(inquiryId, businessId),
+    );
   });
 }
 
 /** After the message row is stored. One mail per message, if they still want it. */
 export function notifyNewMessage(messageId: string) {
   after(async () => {
-    try {
-      await sendNewMessage(messageId);
-    } catch (e) {
-      console.error("message email failed", e instanceof Error ? e.message : e);
-    }
+    await settle("message email failed", () => sendNewMessage(messageId));
+    await settle("message push failed", () => sendMessagePush(messageId));
   });
 }

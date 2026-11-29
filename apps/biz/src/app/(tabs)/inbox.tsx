@@ -5,7 +5,9 @@ import { useRequireUser } from "@/auth";
 import {
   listConversations,
   loadMessagePref,
+  loadPushMessagePref,
   saveMessagePref,
+  savePushMessagePref,
   type ConversationRow,
 } from "@/data";
 import { useI18n } from "@/i18n";
@@ -18,18 +20,21 @@ export default function InboxScreen() {
   const router = useRouter();
   const [rows, setRows] = useState<ConversationRow[] | null>(null);
   const [emails, setEmails] = useState(true);
+  const [pushes, setPushes] = useState(true);
   const [error, setError] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
 
   const load = useCallback(async () => {
     if (!auth.userId) return;
     try {
-      const [list, pref] = await Promise.all([
+      const [list, pref, push] = await Promise.all([
         listConversations("business"),
         loadMessagePref(auth.userId),
+        loadPushMessagePref(auth.userId),
       ]);
       setRows(list.filter((row) => row.last_message_at));
       setEmails(pref);
+      setPushes(push);
       setError(false);
     } catch {
       setError(true);
@@ -103,6 +108,33 @@ export default function InboxScreen() {
             </T>
             <T style={{ color: colors.primary }}>
               {emails ? t("emailOn") : t("emailOff")}
+            </T>
+          </Pressable>
+          <Pressable
+            accessibilityRole="switch"
+            accessibilityState={{ checked: pushes }}
+            onPress={async () => {
+              if (!auth.userId) return;
+              const next = !pushes;
+              setPushes(next);
+              const ok = await savePushMessagePref(auth.userId, next);
+              if (!ok) setPushes(!next);
+            }}
+            style={{
+              gap: 4,
+              padding: 14,
+              borderRadius: 16,
+              backgroundColor: colors.card,
+              borderWidth: 1,
+              borderColor: colors.line,
+            }}
+          >
+            <T weight="bold">{t("pushMessages")}</T>
+            <T style={{ color: colors.muted, fontSize: 13, lineHeight: 18 }}>
+              {t("pushMessagesHint")}
+            </T>
+            <T style={{ color: colors.primary }}>
+              {pushes ? t("emailOn") : t("emailOff")}
             </T>
           </Pressable>
           {error ? <Notice text={t("loadError")} /> : null}
