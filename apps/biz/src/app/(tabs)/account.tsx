@@ -1,13 +1,13 @@
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { useState } from "react";
 import { ScrollView, View } from "react-native";
-import { emailRedirectTo } from "@/auth-link";
+import { emailRedirectTo, signInWithGoogle } from "@/auth-link";
 import { useAuth } from "@/auth";
 import { haptic } from "@/haptics";
 import { useI18n } from "@/i18n";
 import { isConfigured, supabase } from "@/supabase";
 import { colors } from "@/theme";
-import { Button, Field, Notice, T } from "@/ui";
+import { Button, Field, GoogleButton, Notice, OrDivider, T } from "@/ui";
 
 const NEXT_KEY = "trazimbiz.auth.next";
 
@@ -17,7 +17,7 @@ export default function AccountScreen() {
   const [email, setEmail] = useState("");
   const [sentTo, setSentTo] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [pending, setPending] = useState(false);
+  const [busy, setBusy] = useState<"google" | "email" | null>(null);
 
   async function send() {
     const value = email.trim();
@@ -29,13 +29,13 @@ export default function AccountScreen() {
       setError(t("notConfigured"));
       return;
     }
-    setPending(true);
+    setBusy("email");
     setError(null);
     const { error: authError } = await supabase.auth.signInWithOtp({
       email: value,
       options: { emailRedirectTo: emailRedirectTo(), shouldCreateUser: true },
     });
-    setPending(false);
+    setBusy(null);
     if (authError) {
       setError(authError.status === 429 ? t("rateLimited") : t("authError"));
       return;
@@ -45,6 +45,26 @@ export default function AccountScreen() {
     }
     haptic("success");
     setSentTo(value);
+  }
+
+  async function google() {
+    if (!supabase) {
+      setError(t("notConfigured"));
+      return;
+    }
+    setBusy("google");
+    setError(null);
+    if (!(await AsyncStorage.getItem(NEXT_KEY))) {
+      await AsyncStorage.setItem(NEXT_KEY, "/");
+    }
+    const result = await signInWithGoogle();
+    if (result === "redirect") return;
+    setBusy(null);
+    if (result === "error") {
+      setError(t("authError"));
+      return;
+    }
+    if (result === "ok") haptic("success");
   }
 
   if (userId) {
@@ -91,6 +111,13 @@ export default function AccountScreen() {
           <T style={{ color: colors.muted, lineHeight: 22 }}>
             {t("loginText")}
           </T>
+          <GoogleButton
+            label={t("google")}
+            onPress={google}
+            disabled={busy != null}
+            pending={busy === "google"}
+          />
+          <OrDivider label={t("or")} />
           <Field
             label={t("emailLabel")}
             value={email}
@@ -101,7 +128,12 @@ export default function AccountScreen() {
             keyboardType="email-address"
           />
           {error ? <Notice text={error} /> : null}
-          <Button label={t("sendLink")} onPress={send} pending={pending} />
+          <Button
+            label={t("sendLink")}
+            onPress={send}
+            disabled={busy != null}
+            pending={busy === "email"}
+          />
           <T style={{ color: colors.muted, fontSize: 12, lineHeight: 18 }}>
             {t("terms")}
           </T>

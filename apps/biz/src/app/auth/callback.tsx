@@ -2,9 +2,15 @@ import AsyncStorage from "@react-native-async-storage/async-storage";
 import type { EmailOtpType } from "@supabase/supabase-js";
 import * as Linking from "expo-linking";
 import { useLocalSearchParams, useRouter } from "expo-router";
-import { useState } from "react";
-import { View } from "react-native";
-import { readAuthLink } from "@/auth-link";
+import * as WebBrowser from "expo-web-browser";
+import { useEffect, useState } from "react";
+import { Platform, View } from "react-native";
+import {
+  authPopupHandedOff,
+  finishOAuthRedirect,
+  markAuthPopupHandedOff,
+  readAuthLink,
+} from "@/auth-link";
 import { useNavTitle } from "@/chrome";
 import { useI18n } from "@/i18n";
 import { supabase } from "@/supabase";
@@ -12,6 +18,7 @@ import { colors } from "@/theme";
 import { Button, Notice, T } from "@/ui";
 
 const NEXT_KEY = "trazimbiz.auth.next";
+let callbackStarted = false;
 const TYPES = [
   "signup",
   "invite",
@@ -39,6 +46,45 @@ export default function CallbackScreen() {
     first(params.type) || parsed.type || (tokenHash ? "magiclink" : undefined);
   const code = first(params.code) || parsed.code;
 
+  useEffect(() => {
+    if (Platform.OS === "web") {
+      const completed = WebBrowser.maybeCompleteAuthSession({
+        skipRedirectCheck: true,
+      });
+      if (completed.type === "success") markAuthPopupHandedOff();
+    }
+    // Magic links stay on the button so a mail scanner can't spend the token.
+    if (
+      callbackStarted ||
+      authPopupHandedOff() ||
+      !code ||
+      tokenHash ||
+      !supabase
+    )
+      return;
+    callbackStarted = true;
+    let active = true;
+    setPending(true);
+    setError(null);
+    finishOAuthRedirect(`?code=${encodeURIComponent(code)}`).then(
+      async (ok) => {
+        if (!active) return;
+        setPending(false);
+        if (!ok) {
+          setError(t("callbackError"));
+          return;
+        }
+        const next = (await AsyncStorage.getItem(NEXT_KEY)) || "/";
+        await AsyncStorage.removeItem(NEXT_KEY);
+        if (active) router.replace(next as "/");
+      },
+    );
+    return () => {
+      active = false;
+      callbackStarted = false;
+    };
+  }, [code, tokenHash, router, t]);
+
   async function confirm() {
     if (!supabase) return;
     setPending(true);
@@ -51,15 +97,13 @@ export default function CallbackScreen() {
       });
       failed = Boolean(otpError);
     } else if (code) {
-      const { error: codeError } =
-        await supabase.auth.exchangeCodeForSession(code);
-      failed = Boolean(codeError);
+      failed = !(await finishOAuthRedirect(
+        `?code=${encodeURIComponent(code)}`,
+      ));
     } else if (parsed.accessToken && parsed.refreshToken) {
-      const { error: sessionError } = await supabase.auth.setSession({
-        access_token: parsed.accessToken,
-        refresh_token: parsed.refreshToken,
-      });
-      failed = Boolean(sessionError);
+      failed = !(await finishOAuthRedirect(
+        `#access_token=${encodeURIComponent(parsed.accessToken)}&refresh_token=${encodeURIComponent(parsed.refreshToken)}`,
+      ));
     } else {
       failed = true;
     }

@@ -20,4 +20,5 @@ export const font = {
   semibold: "Manrope_600SemiBold",
   bold: "Manrope_700Bold",
   extra: "Manrope_800ExtraBold",
+  google: "GoogleSans_500Medium",
 } as const;
