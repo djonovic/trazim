@@ -35,7 +35,7 @@ export async function SiteHeader() {
           >
             <Mail className="size-3.5" aria-hidden />
             <span className="hidden sm:inline">{SITE.email}</span>
-            <span className="sm:hidden">Email</span>
+            <span className="sm:hidden">{t("email")}</span>
           </a>
         </div>
       </div>

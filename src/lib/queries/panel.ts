@@ -12,7 +12,8 @@ export async function getMyBusinesses(userId: string) {
   const { data: businesses } = await supabase
     .from("businesses")
     .select(
-      "id, slug, name, status, moderated_at, verified_at, rating_avg, rating_count, city_id, created_at",
+      `id, slug, name, status, moderated_at, verified_at, rating_avg, rating_count, city_id, created_at, description,
+       business_hours(weekday), business_photos(id), price_list_items(id)`,
     )
     .eq("owner_id", userId)
     .order("created_at");
@@ -31,8 +32,15 @@ export async function getMyBusinesses(userId: string) {
     const rows = (stats ?? []).filter((s) => s.business_id === b.id);
     const sum = (key: keyof (typeof rows)[number]) =>
       rows.reduce((n, r) => n + Number(r[key] ?? 0), 0);
+    const {
+      description,
+      business_hours,
+      business_photos,
+      price_list_items,
+      ...rest
+    } = b;
     return {
-      ...b,
+      ...rest,
       views30: sum("views"),
       contacts30:
         sum("contact_phone") +
@@ -40,6 +48,13 @@ export async function getMyBusinesses(userId: string) {
         sum("contact_whatsapp") +
         sum("contact_email") +
         sum("contact_website"),
+      // What a seeker needs before contacting: a description, hours, prices, photos.
+      completeness: {
+        description: Boolean(description?.trim()),
+        hours: (business_hours ?? []).length > 0,
+        prices: (price_list_items ?? []).length > 0,
+        photos: (business_photos ?? []).length > 0,
+      },
     };
   });
 }

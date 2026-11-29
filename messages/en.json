@@ -58,6 +58,7 @@
     "previous": "Previous",
     "next": "Next",
     "page": "Page {page}",
+    "email": "Email",
     "language": "Language",
     "menu": "Menu",
     "close": "Close",
@@ -428,6 +429,12 @@
     "emailTitle": "Email notifications",
     "emailInquiries": "New requests for my businesses",
     "emailInquiriesHint": "When someone needs a service you offer in a town where you work, we email a link to that request in your panel. This covers every business on your account.",
+    "completeTitle": "Profile is {done} of {total} complete",
+    "completeHint": "A description, hours, price list and photos make it easier to find you and get in touch.",
+    "completeDescription": "Add a description",
+    "completeHours": "Add opening hours",
+    "completePrices": "Add a price list",
+    "completePhotos": "Add photos",
     "created": "Your profile is live! Add opening hours and a price list to rank higher.",
     "tabs": {
       "profile": "Profile",
@@ -575,6 +582,7 @@
     "count": "{count, plural, one {# profile} other {# profiles}}",
     "matchingServices": "Matching services",
     "empty": "No results. Try another term, another city or remove the filter.",
+    "postInquiry": "Post a request",
     "browseAll": "Browse all services"
   },
   "Og": {

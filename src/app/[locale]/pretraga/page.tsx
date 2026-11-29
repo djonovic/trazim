@@ -166,14 +166,22 @@ export default async function SearchPage({
           initialFilters={filter ? [filter] : []}
         />
       ) : (
-        <div className="space-y-3 rounded-2xl border border-dashed p-10 text-center">
+        <div className="space-y-4 rounded-2xl border border-dashed p-10 text-center">
           <p className="text-muted-foreground">{t("empty")}</p>
-          <Link
-            href="/usluge"
-            className="font-semibold text-primary hover:underline"
-          >
-            {t("browseAll")} →
-          </Link>
+          <div className="flex flex-wrap items-center justify-center gap-3">
+            <Link
+              href="/poslovi"
+              className="inline-flex h-11 items-center rounded-full bg-primary px-5 font-semibold text-primary-foreground"
+            >
+              {t("postInquiry")}
+            </Link>
+            <Link
+              href="/usluge"
+              className="inline-flex h-11 items-center rounded-full border px-5 font-semibold hover:bg-muted"
+            >
+              {t("browseAll")}
+            </Link>
+          </div>
         </div>
       )}
     </main>
