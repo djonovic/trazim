@@ -5,6 +5,7 @@ import { useLocalSearchParams, useRouter } from "expo-router";
 import { useState } from "react";
 import { View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
+import { readAuthLink } from "@/auth-link";
 import { useI18n } from "@/i18n";
 import { supabase } from "@/supabase";
 import { colors } from "@/theme";
@@ -31,10 +32,11 @@ export default function CallbackScreen() {
   const router = useRouter();
   const [error, setError] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
-  const parsed = readLink(url);
-  const tokenHash = params.token_hash || parsed.tokenHash;
-  const type = params.type || parsed.type;
-  const code = params.code || parsed.code;
+  const parsed = readAuthLink(url);
+  const tokenHash = first(params.token_hash) || parsed.tokenHash;
+  const type =
+    first(params.type) || parsed.type || (tokenHash ? "magiclink" : undefined);
+  const code = first(params.code) || parsed.code;
 
   async function confirm() {
     if (!supabase) return;
@@ -91,20 +93,6 @@ export default function CallbackScreen() {
   );
 }
 
-function readLink(url: string | null) {
-  if (!url) return {};
-  const normalized = url.replace(/^[a-z][a-z0-9+.-]*:\/\//i, "https://app/");
-  try {
-    const parsed = new URL(normalized);
-    const hash = new URLSearchParams(parsed.hash.replace(/^#/, ""));
-    return {
-      tokenHash: parsed.searchParams.get("token_hash") ?? undefined,
-      type: parsed.searchParams.get("type") ?? undefined,
-      code: parsed.searchParams.get("code") ?? undefined,
-      accessToken: hash.get("access_token") ?? undefined,
-      refreshToken: hash.get("refresh_token") ?? undefined,
-    };
-  } catch {
-    return {};
-  }
+function first(value: string | string[] | undefined) {
+  return Array.isArray(value) ? value[0] : value;
 }

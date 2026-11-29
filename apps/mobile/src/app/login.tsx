@@ -1,9 +1,9 @@
 import AsyncStorage from "@react-native-async-storage/async-storage";
-import * as Linking from "expo-linking";
 import { useLocalSearchParams } from "expo-router";
 import { useState } from "react";
 import { ScrollView, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
+import { emailRedirectTo } from "@/auth-link";
 import { useI18n } from "@/i18n";
 import { supabase } from "@/supabase";
 import { colors } from "@/theme";
@@ -31,10 +31,9 @@ export default function LoginScreen() {
     }
     setPending(true);
     setError(null);
-    const redirect = Linking.createURL("/auth/callback");
     const { error: authError } = await supabase.auth.signInWithOtp({
       email: value,
-      options: { emailRedirectTo: redirect, shouldCreateUser: true },
+      options: { emailRedirectTo: emailRedirectTo(), shouldCreateUser: true },
     });
     setPending(false);
     if (authError) {

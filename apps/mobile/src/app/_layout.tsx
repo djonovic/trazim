@@ -5,10 +5,13 @@ import {
   Manrope_800ExtraBold,
   useFonts,
 } from "@expo-google-fonts/manrope";
-import { Stack } from "expo-router";
+import * as Linking from "expo-linking";
+import { Stack, usePathname, useRouter } from "expo-router";
 import { StatusBar } from "expo-status-bar";
+import { useEffect } from "react";
 import { View } from "react-native";
 import { SafeAreaProvider } from "react-native-safe-area-context";
+import { readAuthLink } from "@/auth-link";
 import { AuthProvider } from "@/auth";
 import { I18nProvider } from "@/i18n";
 import { colors } from "@/theme";
@@ -25,6 +28,7 @@ export default function RootLayout() {
     <SafeAreaProvider>
       <I18nProvider>
         <AuthProvider>
+          <IncomingMagicLink />
           <StatusBar style="dark" />
           <View
             style={{
@@ -48,4 +52,36 @@ export default function RootLayout() {
       </I18nProvider>
     </SafeAreaProvider>
   );
+}
+
+function IncomingMagicLink() {
+  const router = useRouter();
+  const pathname = usePathname();
+
+  useEffect(() => {
+    let active = true;
+    const open = (url: string | null) => {
+      if (!active || !url || pathname === "/auth/callback") return;
+      const link = readAuthLink(url);
+      if (!link.tokenHash && !link.code && !link.accessToken) return;
+      router.push({
+        pathname: "/auth/callback",
+        params: {
+          ...(link.tokenHash ? { token_hash: link.tokenHash } : {}),
+          ...(link.type ? { type: link.type } : {}),
+          ...(link.code ? { code: link.code } : {}),
+        },
+      });
+    };
+    Linking.getInitialURL().then(open);
+    const subscription = Linking.addEventListener("url", ({ url }) =>
+      open(url),
+    );
+    return () => {
+      active = false;
+      subscription.remove();
+    };
+  }, [pathname, router]);
+
+  return null;
 }
