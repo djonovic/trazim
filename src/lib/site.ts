@@ -23,8 +23,8 @@ export const SITE = {
  * include VAT.
  */
 export const SPONSOR_PRICES = {
-  home: 99,
-  other: 49,
+  home: 19,
+  other: 9,
 } as const;
 
 /** Paying for a year up front: 12 months for the price of this many. */
