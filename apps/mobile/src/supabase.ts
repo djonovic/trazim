@@ -40,6 +40,8 @@ export const supabase: SupabaseClient<Database> | null = isConfigured
         autoRefreshToken: true,
         persistSession: true,
         detectSessionInUrl: false,
+        // Google returns a code. Magic-link mail still appends token_hash.
+        flowType: "pkce",
       },
     })
   : null;

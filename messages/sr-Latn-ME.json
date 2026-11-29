@@ -58,6 +58,7 @@
     "previous": "Prethodna",
     "next": "Sljedeća",
     "page": "Strana {page}",
+    "email": "Email",
     "language": "Jezik",
     "menu": "Meni",
     "close": "Zatvori",
@@ -433,6 +434,12 @@
     "emailInquiries": "Novi upiti za moje biznise",
     "emailInquiriesHint": "Kad neko traži uslugu koju nudiš u gradu gdje radiš, šaljemo mejl sa linkom na taj upit u panelu. Važi za sve tvoje biznise.",
     "inbox": "Poruke",
+    "completeTitle": "Profil je popunjen {done} od {total}",
+    "completeHint": "Opis, radno vrijeme, cjenovnik i slike pomažu da te nađu i kontaktiraju.",
+    "completeDescription": "Dodaj opis",
+    "completeHours": "Dodaj radno vrijeme",
+    "completePrices": "Dodaj cjenovnik",
+    "completePhotos": "Dodaj slike",
     "created": "Profil je objavljen! Dodaj radno vrijeme i cjenovnik da budeš bolje rangiran.",
     "tabs": {
       "profile": "Profil",
@@ -580,6 +587,7 @@
     "count": "{count, plural, one {# profil} few {# profila} other {# profila}}",
     "matchingServices": "Usluge koje odgovaraju",
     "empty": "Nema rezultata. Probaj drugi pojam, drugi grad ili ukloni filter.",
+    "postInquiry": "Ostavi upit",
     "browseAll": "Pogledaj sve usluge"
   },
   "Og": {

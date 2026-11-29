@@ -1,9 +1,9 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useId, useState, useTransition } from "react";
 import { useTranslations } from "next-intl";
 import { updateEmailPref } from "@/app/actions/account";
-import { cn } from "@/lib/utils";
+import { Switch } from "@/components/ui/switch";
 
 export function EmailPrefToggle({
   field,
@@ -17,12 +17,13 @@ export function EmailPrefToggle({
   hint: string;
 }) {
   const t = useTranslations("EmailPrefs");
+  const id = useId();
+  const hintId = `${id}-hint`;
   const [on, setOn] = useState(initial);
   const [error, setError] = useState(false);
   const [pending, startTransition] = useTransition();
 
-  function toggle() {
-    const next = !on;
+  function onCheckedChange(next: boolean) {
     setOn(next);
     setError(false);
     startTransition(async () => {
@@ -36,41 +37,31 @@ export function EmailPrefToggle({
 
   return (
     <div className="flex items-start justify-between gap-4">
-      <div className="space-y-1">
-        <p className="font-medium">{label}</p>
-        <p className="text-sm text-muted-foreground">{hint}</p>
+      <div className="min-w-0 flex-1 space-y-1">
+        <label htmlFor={id} className="font-medium">
+          {label}
+        </label>
+        <p id={hintId} className="text-sm text-muted-foreground">
+          {hint}
+        </p>
         {error && (
           <p role="alert" className="text-sm text-destructive">
             {t("error")}
           </p>
         )}
       </div>
-      <button
-        type="button"
-        role="switch"
-        aria-checked={on}
-        aria-label={label}
-        disabled={pending}
-        onClick={toggle}
-        className="flex shrink-0 flex-col items-center gap-1 rounded-lg focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary disabled:opacity-60"
-      >
-        <span
-          className={cn(
-            "relative h-7 w-12 rounded-full transition-colors",
-            on ? "bg-primary" : "bg-border",
-          )}
-        >
-          <span
-            className={cn(
-              "absolute top-0.5 size-6 rounded-full bg-white shadow transition-transform",
-              on ? "translate-x-5" : "translate-x-0.5",
-            )}
-          />
-        </span>
+      <div className="flex shrink-0 flex-col items-center gap-1">
+        <Switch
+          id={id}
+          checked={on}
+          onCheckedChange={onCheckedChange}
+          disabled={pending}
+          aria-describedby={hintId}
+        />
         <span className="text-xs font-medium text-muted-foreground">
           {on ? t("on") : t("off")}
         </span>
-      </button>
+      </div>
     </div>
   );
 }

@@ -1,24 +1,25 @@
 import AsyncStorage from "@react-native-async-storage/async-storage";
-import { useLocalSearchParams } from "expo-router";
+import { useLocalSearchParams, useRouter } from "expo-router";
 import { useState } from "react";
 import { ScrollView, View } from "react-native";
+import { emailRedirectTo, signInWithGoogle } from "@/auth-link";
 import { useNavTitle } from "@/chrome";
-import { emailRedirectTo } from "@/auth-link";
 import { useI18n } from "@/i18n";
 import { supabase } from "@/supabase";
 import { colors } from "@/theme";
-import { Button, Field, Notice, T } from "@/ui";
+import { Button, Field, GoogleButton, Notice, OrDivider, T } from "@/ui";
 
 const NEXT_KEY = "trazim.auth.next";
 
 export default function LoginScreen() {
   const { reason } = useLocalSearchParams<{ reason?: string }>();
   const { t } = useI18n();
+  const router = useRouter();
   useNavTitle(t("loginTitle"));
   const [email, setEmail] = useState("");
   const [sentTo, setSentTo] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [pending, setPending] = useState(false);
+  const [busy, setBusy] = useState<"google" | "email" | null>(null);
 
   async function send() {
     const value = email.trim();
@@ -30,13 +31,13 @@ export default function LoginScreen() {
       setError(t("notConfigured"));
       return;
     }
-    setPending(true);
+    setBusy("email");
     setError(null);
     const { error: authError } = await supabase.auth.signInWithOtp({
       email: value,
       options: { emailRedirectTo: emailRedirectTo(), shouldCreateUser: true },
     });
-    setPending(false);
+    setBusy(null);
     if (authError) {
       setError(authError.status === 429 ? t("rateLimited") : t("authError"));
       return;
@@ -45,6 +46,29 @@ export default function LoginScreen() {
       await AsyncStorage.setItem(NEXT_KEY, "/inquiries");
     }
     setSentTo(value);
+  }
+
+  async function google() {
+    if (!supabase) {
+      setError(t("notConfigured"));
+      return;
+    }
+    setBusy("google");
+    setError(null);
+    if (!(await AsyncStorage.getItem(NEXT_KEY))) {
+      await AsyncStorage.setItem(NEXT_KEY, "/inquiries");
+    }
+    const result = await signInWithGoogle();
+    if (result === "redirect") return;
+    setBusy(null);
+    if (result === "error") {
+      setError(t("authError"));
+      return;
+    }
+    if (result !== "ok") return;
+    const next = (await AsyncStorage.getItem(NEXT_KEY)) || "/inquiries";
+    await AsyncStorage.removeItem(NEXT_KEY);
+    router.replace(next as "/");
   }
 
   return (
@@ -83,6 +107,13 @@ export default function LoginScreen() {
                   ? t("reviewReadyText")
                   : t("loginText")}
             </T>
+            <GoogleButton
+              label={t("google")}
+              onPress={google}
+              disabled={busy != null}
+              pending={busy === "google"}
+            />
+            <OrDivider label={t("or")} />
             <Field
               label={t("emailLabel")}
               value={email}
@@ -93,7 +124,12 @@ export default function LoginScreen() {
               keyboardType="email-address"
             />
             {error ? <Notice text={error} /> : null}
-            <Button label={t("sendLink")} onPress={send} pending={pending} />
+            <Button
+              label={t("sendLink")}
+              onPress={send}
+              disabled={busy != null}
+              pending={busy === "email"}
+            />
             <T style={{ color: colors.muted, fontSize: 12, lineHeight: 18 }}>
               {t("terms")}
             </T>

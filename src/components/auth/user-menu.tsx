@@ -50,10 +50,11 @@ export function UserMenu() {
       <button
         type="button"
         onClick={() => openLogin()}
-        className="flex h-10 items-center gap-2 rounded-full px-3 text-sm font-semibold hover:bg-muted"
+        aria-label={t("login")}
+        className="flex h-10 items-center gap-2 rounded-full px-2.5 text-sm font-semibold hover:bg-muted sm:px-3"
       >
         <UserRound className="size-5 text-primary" aria-hidden />
-        {t("login")}
+        <span className="max-[380px]:hidden">{t("login")}</span>
       </button>
     );
   }

@@ -12,7 +12,7 @@ import { StatusBar } from "expo-status-bar";
 import { useEffect, type ReactNode } from "react";
 import { View } from "react-native";
 import { SafeAreaProvider } from "react-native-safe-area-context";
-import { readAuthLink } from "@/auth-link";
+import { oauthSessionActive, readAuthLink } from "@/auth-link";
 import { AuthProvider, useAuth } from "@/auth";
 import { BootSplash, LocaleSwitch } from "@/chrome";
 import { rememberLocale } from "@/data";
@@ -26,6 +26,7 @@ export default function RootLayout() {
     Manrope_600SemiBold,
     Manrope_700Bold,
     Manrope_800ExtraBold,
+    [font.google]: require("../../assets/fonts/GoogleSans-Medium.ttf"),
   });
 
   return (
@@ -118,7 +119,13 @@ function IncomingMagicLink() {
   useEffect(() => {
     let active = true;
     const open = (url: string | null) => {
-      if (!active || !url || pathname === "/auth/callback") return;
+      if (
+        !active ||
+        !url ||
+        pathname === "/auth/callback" ||
+        oauthSessionActive()
+      )
+        return;
       const link = readAuthLink(url);
       if (!link.tokenHash && !link.code && !link.accessToken) return;
       router.push({

@@ -75,6 +75,8 @@ const me = {
   loginText: "Za upite i recenzije. Pretraga i kontakt ne traže nalog.",
   emailLabel: "Email adresa",
   emailPh: "ime@primjer.com",
+  google: "Nastavi sa Google",
+  or: "ili",
   sendLink: "Pošalji link za prijavu",
   checkEmail: "Provjeri email",
   checkEmailText:
@@ -271,6 +273,8 @@ const en: Message = {
     "For requests and reviews. Searching and contacting don't need an account.",
   emailLabel: "Email address",
   emailPh: "name@example.com",
+  google: "Continue with Google",
+  or: "or",
   sendLink: "Email me a sign-in link",
   checkEmail: "Check your email",
   checkEmailText: "We sent a sign-in link to {email}. Open it on this device.",
@@ -464,6 +468,8 @@ const ru: Message = {
   loginText: "Для заявок и отзывов. Поиск и контакт не требуют аккаунта.",
   emailLabel: "Email",
   emailPh: "name@example.com",
+  google: "Продолжить с Google",
+  or: "или",
   sendLink: "Получить ссылку для входа",
   checkEmail: "Проверьте почту",
   checkEmailText:

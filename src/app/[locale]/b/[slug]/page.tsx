@@ -242,7 +242,7 @@ export default async function BusinessPage({
   );
 
   return (
-    <main className="mx-auto max-w-6xl px-4 py-6 pb-44 sm:py-8 lg:pb-8">
+    <main className="mx-auto max-w-6xl px-4 py-6 pb-52 sm:py-8 lg:pb-8">
       <SetAlternates
         paths={localePaths({ pathname: "/b/[slug]", params: { slug } })}
       />
@@ -385,6 +385,17 @@ export default async function BusinessPage({
               </p>
             )}
           </header>
+
+          {primaryService && (
+            <div className="lg:hidden">
+              <InquiryButton
+                serviceId={primaryService.id}
+                cityId={city.id}
+                businessId={business.id}
+                businessName={business.name}
+              />
+            </div>
+          )}
 
           {business.photos.length > 0 && (
             <Gallery
