@@ -1,16 +1,16 @@
 import { Link, useLocalSearchParams, useRouter } from "expo-router";
-import { useCallback, useEffect, useState } from "react";
-import { Pressable, RefreshControl, ScrollView, View } from "react-native";
-import { SafeAreaView } from "react-native-safe-area-context";
+import { useCallback, useEffect, useMemo, useState } from "react";
+import { FlatList, Pressable, RefreshControl, View } from "react-native";
 import { formatEur, type Locale } from "@trazim/shared";
+import { useNavTitle } from "@/chrome";
 import { listResults, namesFor, type BusinessCard } from "@/data";
 import { useI18n, reviewCount } from "@/i18n";
 import { colors } from "@/theme";
 import {
   Badge,
   Button,
+  CardSkeleton,
   Cover,
-  Header,
   Notice,
   Stars,
   T,
@@ -33,108 +33,119 @@ export default function ResultsScreen() {
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
 
-  const load = useCallback(async () => {
-    if (!serviceId || !cityId) {
-      setError(t("loadError"));
-      setLoading(false);
-      return;
-    }
-    try {
-      const [names, list] = await Promise.all([
-        namesFor(serviceId, cityId, locale),
-        listResults(serviceId, cityId, locale),
-      ]);
-      setTitle([names.service, names.city].filter(Boolean).join(" "));
-      setSponsored(list.sponsored);
-      setRest(list.rest);
-      setError(null);
-    } catch {
-      setError(t("loadError"));
-    } finally {
-      setLoading(false);
-      setRefreshing(false);
-    }
-  }, [serviceId, cityId, locale, t]);
+  const load = useCallback(
+    async (fresh = false) => {
+      if (!serviceId || !cityId) {
+        setError(t("loadError"));
+        setLoading(false);
+        return;
+      }
+      try {
+        const [names, list] = await Promise.all([
+          namesFor(serviceId, cityId, locale),
+          listResults(serviceId, cityId, locale, fresh),
+        ]);
+        setTitle([names.service, names.city].filter(Boolean).join(" "));
+        setSponsored(list.sponsored);
+        setRest(list.rest);
+        setError(null);
+      } catch {
+        setError(t("loadError"));
+      } finally {
+        setLoading(false);
+        setRefreshing(false);
+      }
+    },
+    [serviceId, cityId, locale, t],
+  );
 
   useEffect(() => {
     setLoading(true);
     load();
   }, [load]);
 
-  return (
-    <SafeAreaView style={{ flex: 1 }}>
-      <Header back title={title} />
-      <ScrollView
-        contentContainerStyle={{ padding: 16, gap: 16 }}
-        refreshControl={
-          <RefreshControl
-            refreshing={refreshing}
-            onRefresh={() => {
-              setRefreshing(true);
-              load();
-            }}
-          />
-        }
-      >
-        <Button
-          label={t("inquiry")}
-          onPress={() =>
-            router.push({
-              pathname: "/inquiry",
-              params: { serviceId: String(serviceId), cityId: String(cityId) },
-            })
-          }
-        />
-        {error ? (
-          <View style={{ gap: 8 }}>
-            <Notice text={error} />
-            <Button label={t("retry")} onPress={load} />
-          </View>
-        ) : null}
-        {loading ? <T style={{ color: colors.muted }}>{t("search")}…</T> : null}
-        {!loading && !error && sponsored.length === 0 && rest.length === 0 ? (
-          <T style={{ color: colors.muted }}>{t("emptyResults")}</T>
-        ) : null}
-        {sponsored.length > 0 ? (
-          <Section title={t("sponsored")} hint={t("sponsoredInfo")}>
-            {sponsored.map((card) => (
-              <Card key={card.id} card={card} locale={locale} sponsored />
-            ))}
-          </Section>
-        ) : null}
-        {rest.length > 0 ? (
-          <Section title={sponsored.length ? t("more") : title}>
-            {rest.map((card) => (
-              <Card key={card.id} card={card} locale={locale} />
-            ))}
-          </Section>
-        ) : null}
-      </ScrollView>
-    </SafeAreaView>
-  );
-}
+  useNavTitle(title);
 
-function Section({
-  title,
-  hint,
-  children,
-}: {
-  title: string;
-  hint?: string;
-  children: React.ReactNode;
-}) {
+  const rows = useMemo(() => {
+    const next: { key: string; card: BusinessCard; sponsored: boolean }[] = [];
+    for (const card of sponsored) {
+      next.push({ key: `s-${card.id}`, card, sponsored: true });
+    }
+    for (const card of rest)
+      next.push({ key: card.id, card, sponsored: false });
+    return next;
+  }, [sponsored, rest]);
+
   return (
-    <View style={{ gap: 10 }}>
-      <View style={{ gap: 2 }}>
-        <T weight="extra" style={{ fontSize: 20 }}>
-          {title}
-        </T>
-        {hint ? (
-          <T style={{ color: colors.muted, fontSize: 13 }}>{hint}</T>
-        ) : null}
-      </View>
-      {children}
-    </View>
+    <FlatList
+      data={loading ? [] : rows}
+      keyExtractor={(item) => item.key}
+      contentContainerStyle={{ padding: 16, gap: 12, paddingBottom: 28 }}
+      refreshControl={
+        <RefreshControl
+          refreshing={refreshing}
+          onRefresh={() => {
+            setRefreshing(true);
+            load(true);
+          }}
+        />
+      }
+      ListHeaderComponent={
+        <View style={{ gap: 12, marginBottom: 4 }}>
+          <Button
+            label={t("inquiry")}
+            onPress={() =>
+              router.push({
+                pathname: "/inquiry",
+                params: {
+                  serviceId: String(serviceId),
+                  cityId: String(cityId),
+                },
+              })
+            }
+          />
+          {sponsored.length > 0 ? (
+            <View style={{ gap: 2 }}>
+              <T weight="extra" style={{ fontSize: 20 }}>
+                {t("sponsored")}
+              </T>
+              <T style={{ color: colors.muted, fontSize: 13 }}>
+                {t("sponsoredInfo")}
+              </T>
+            </View>
+          ) : rest.length > 0 && title ? (
+            <T weight="extra" style={{ fontSize: 20 }}>
+              {title}
+            </T>
+          ) : null}
+          {error ? (
+            <View style={{ gap: 8 }}>
+              <Notice text={error} />
+              <Button label={t("retry")} onPress={() => load(true)} />
+            </View>
+          ) : null}
+        </View>
+      }
+      ListEmptyComponent={
+        error ? undefined : loading ? (
+          <CardSkeleton />
+        ) : (
+          <T style={{ color: colors.muted }}>{t("emptyResults")}</T>
+        )
+      }
+      renderItem={({ item, index }) => (
+        <View style={{ gap: 12 }}>
+          {item.sponsored === false &&
+          sponsored.length > 0 &&
+          index === sponsored.length ? (
+            <T weight="extra" style={{ fontSize: 20 }}>
+              {t("more")}
+            </T>
+          ) : null}
+          <Card card={item.card} locale={locale} sponsored={item.sponsored} />
+        </View>
+      )}
+    />
   );
 }
 

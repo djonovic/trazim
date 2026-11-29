@@ -1,7 +1,6 @@
 import { useLocalSearchParams } from "expo-router";
 import { useEffect, useState } from "react";
 import { Linking, View } from "react-native";
-import { SafeAreaView } from "react-native-safe-area-context";
 import { useRequireUser } from "@/auth";
 import {
   formatDay,
@@ -11,9 +10,11 @@ import {
   sendReply,
   type InquiryItem,
 } from "@/data";
+import { useNavTitle } from "@/chrome";
+import { haptic } from "@/haptics";
 import { useI18n } from "@/i18n";
 import { colors } from "@/theme";
-import { Body, Button, Card, Field, Header, Loading, Notice, T } from "@/ui";
+import { Body, Button, Card, Field, Loading, Notice, T } from "@/ui";
 import { whenLabel } from "../inquiries";
 
 export default function InquiryScreen() {
@@ -23,6 +24,7 @@ export default function InquiryScreen() {
   }>();
   const auth = useRequireUser();
   const { t, locale } = useI18n();
+  useNavTitle(t("inquiries"));
   const [row, setRow] = useState<InquiryItem | null | undefined>(undefined);
   const [reply, setReply] = useState("");
   const [sent, setSent] = useState<string | null>(null);
@@ -54,15 +56,19 @@ export default function InquiryScreen() {
 
   async function submit() {
     if (!id || !inquiryId) return;
+    const text = reply.trim();
+    const previous = sent;
+    setSent(text);
     setPending(true);
     setError(null);
     const code = await sendReply(inquiryId, id, reply);
     setPending(false);
     if (code) {
+      setSent(previous);
       setError(code);
       return;
     }
-    setSent(reply.trim());
+    haptic("success");
   }
 
   async function reveal() {
@@ -81,8 +87,7 @@ export default function InquiryScreen() {
   const when = row ? whenLabel(t, row.when) : "";
 
   return (
-    <SafeAreaView style={{ flex: 1 }}>
-      <Header title={t("inquiries")} back account />
+    <View style={{ flex: 1 }}>
       {!auth.ready || row === undefined ? (
         <Loading />
       ) : !row ? (
@@ -171,6 +176,6 @@ export default function InquiryScreen() {
           ) : null}
         </Body>
       )}
-    </SafeAreaView>
+    </View>
   );
 }

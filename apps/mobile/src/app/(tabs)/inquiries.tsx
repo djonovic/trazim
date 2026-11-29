@@ -1,89 +1,119 @@
-import { Link, useRouter } from "expo-router";
-import { useCallback, useEffect, useState } from "react";
-import { RefreshControl, ScrollView, View } from "react-native";
-import { SafeAreaView } from "react-native-safe-area-context";
+import { Link, useFocusEffect, useRouter } from "expo-router";
+import { useCallback, useState } from "react";
+import { FlatList, RefreshControl, View } from "react-native";
 import { useAuth } from "@/auth";
 import { closeInquiry, listMyInquiries, type MyInquiry } from "@/data";
+import { haptic } from "@/haptics";
 import { useI18n } from "@/i18n";
 import { colors } from "@/theme";
-import { Button, ContactActions, Header, Notice, T, signOut } from "@/ui";
+import { Button, CardSkeleton, ContactActions, Notice, T, signOut } from "@/ui";
 
 export default function InquiriesScreen() {
-  const { t } = useI18n();
+  const { t, locale } = useI18n();
   const { userId, email, ready } = useAuth();
-  const { locale } = useI18n();
   const router = useRouter();
-  const [rows, setRows] = useState<MyInquiry[]>([]);
+  const [rows, setRows] = useState<MyInquiry[] | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [refreshing, setRefreshing] = useState(false);
 
-  const load = useCallback(async () => {
-    if (!userId) return;
-    try {
-      setRows(await listMyInquiries(userId, locale));
-      setError(null);
-    } catch {
-      setError(t("loadError"));
-    } finally {
-      setRefreshing(false);
-    }
-  }, [userId, locale, t]);
+  const load = useCallback(
+    async (fresh = false) => {
+      if (!userId) return;
+      try {
+        setRows(await listMyInquiries(userId, locale, fresh));
+        setError(null);
+      } catch {
+        setError(t("loadError"));
+      } finally {
+        setRefreshing(false);
+      }
+    },
+    [userId, locale, t],
+  );
 
-  useEffect(() => {
-    if (ready) load();
-  }, [ready, load]);
+  useFocusEffect(
+    useCallback(() => {
+      if (ready && userId) load();
+    }, [ready, userId, load]),
+  );
+
+  if (!ready) {
+    return (
+      <View style={{ flex: 1, padding: 16 }}>
+        <CardSkeleton />
+      </View>
+    );
+  }
+
+  if (!userId) {
+    return (
+      <View style={{ flex: 1, padding: 20, gap: 12 }}>
+        <T weight="extra" style={{ fontSize: 28 }}>
+          {t("myInquiries")}
+        </T>
+        <T style={{ lineHeight: 22 }}>{t("signInInquiries")}</T>
+        <Button
+          label={t("login")}
+          onPress={() => router.navigate("/account")}
+        />
+      </View>
+    );
+  }
 
   return (
-    <SafeAreaView style={{ flex: 1 }}>
-      <Header back title={t("myInquiries")} />
-      <ScrollView
-        contentContainerStyle={{ padding: 16, gap: 12 }}
-        refreshControl={
-          <RefreshControl
-            refreshing={refreshing}
-            onRefresh={() => {
-              setRefreshing(true);
-              load();
-            }}
-          />
-        }
-      >
-        {!ready ? null : !userId ? (
-          <View style={{ gap: 12 }}>
-            <T style={{ lineHeight: 22 }}>{t("signInInquiries")}</T>
-            <Button label={t("login")} onPress={() => router.push("/login")} />
-          </View>
+    <FlatList
+      data={rows ?? []}
+      keyExtractor={(row) => row.id}
+      contentContainerStyle={{ padding: 16, gap: 12, paddingBottom: 28 }}
+      refreshControl={
+        <RefreshControl
+          refreshing={refreshing}
+          onRefresh={() => {
+            setRefreshing(true);
+            load(true);
+          }}
+        />
+      }
+      ListHeaderComponent={
+        <View style={{ gap: 12, marginBottom: 4 }}>
+          <T style={{ color: colors.muted }}>{email}</T>
+          {error ? <Notice text={error} /> : null}
+        </View>
+      }
+      ListEmptyComponent={
+        error ? undefined : rows === null ? (
+          <CardSkeleton rows={3} />
         ) : (
-          <>
-            <T style={{ color: colors.muted }}>{email}</T>
-            {error ? <Notice text={error} /> : null}
-            {rows.length === 0 && !error ? (
-              <T style={{ color: colors.muted }}>{t("noInquiries")}</T>
-            ) : null}
-            {rows.map((row) => (
-              <InquiryCard
-                key={row.id}
-                row={row}
-                onClose={async () => {
-                  if (!userId) return;
-                  const ok = await closeInquiry(row.id, userId);
-                  if (!ok) setError(t("errGeneric"));
-                  else load();
-                }}
-              />
-            ))}
-            <Button
-              label={t("logout")}
-              tone="ghost"
-              onPress={async () => {
-                await signOut();
-                router.replace("/");
-              }}
-            />
-          </>
-        )}
-      </ScrollView>
-    </SafeAreaView>
+          <T style={{ color: colors.muted }}>{t("noInquiries")}</T>
+        )
+      }
+      renderItem={({ item }) => (
+        <InquiryCard
+          row={item}
+          onClose={async () => {
+            if (!userId || !rows) return;
+            const previous = rows;
+            setRows(rows.filter((row) => row.id !== item.id));
+            const ok = await closeInquiry(item.id, userId);
+            if (!ok) {
+              setRows(previous);
+              setError(t("errGeneric"));
+              return;
+            }
+            haptic("success");
+          }}
+        />
+      )}
+      ListFooterComponent={
+        <Button
+          label={t("logout")}
+          tone="ghost"
+          onPress={async () => {
+            await signOut();
+          }}
+        />
+      }
+    />
   );
 }
 

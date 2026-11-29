@@ -1,9 +1,12 @@
 import {
+  cachedQuery,
+  dropQuery,
   foldSearch,
   formatEur,
   normalizePhone,
   photoUrl,
   tr,
+  writeQuery,
   type Json,
   type Locale,
 } from "@trazim/shared";
@@ -105,7 +108,16 @@ function sinceDay() {
   return new Date(Date.now() - 30 * 86400_000).toISOString().slice(0, 10);
 }
 
-export async function loadBusinesses(
+export function loadBusinesses(userId: string, locale: Locale, fresh = false) {
+  return cachedQuery(
+    `biz:${userId}:${locale}`,
+    30_000,
+    () => readBusinesses(userId, locale),
+    { fresh },
+  );
+}
+
+async function readBusinesses(
   userId: string,
   locale: Locale,
 ): Promise<BizCard[]> {
@@ -165,7 +177,16 @@ export async function loadBusinesses(
   });
 }
 
-export async function loadEmailPref(userId: string) {
+export function loadEmailPref(userId: string, fresh = false) {
+  return cachedQuery(
+    `email-pref:${userId}`,
+    60_000,
+    () => readEmailPref(userId),
+    { fresh },
+  );
+}
+
+async function readEmailPref(userId: string) {
   const { data, error } = await db()
     .from("profiles")
     .select("email_new_inquiries")
@@ -180,6 +201,7 @@ export async function saveEmailPref(userId: string, enabled: boolean) {
     .from("profiles")
     .update({ email_new_inquiries: enabled })
     .eq("id", userId);
+  if (!error) writeQuery(`email-pref:${userId}`, enabled);
   return !error;
 }
 
@@ -639,7 +661,20 @@ function areaIds(cityIds: number[], cities: CityRow[]) {
   return set;
 }
 
-export async function loadInquiries(
+export function loadInquiries(
+  businessId: string,
+  locale: Locale,
+  fresh = false,
+) {
+  return cachedQuery(
+    `biz-inquiries:${businessId}:${locale}`,
+    20_000,
+    () => readInquiries(businessId, locale),
+    { fresh },
+  );
+}
+
+async function readInquiries(
   businessId: string,
   locale: Locale,
 ): Promise<InquiryItem[]> {
@@ -727,6 +762,7 @@ export async function sendReply(
     if (error.message.includes("invalid_body")) return "body";
     return "generic";
   }
+  dropQuery(`biz-inquiries:${businessId}`);
   const { data } = await db().auth.getSession();
   const token = data.session?.access_token;
   if (token) {
@@ -768,7 +804,16 @@ export type ReviewItem = {
   reply: string | null;
 };
 
-export async function loadReviews(businessId: string): Promise<ReviewItem[]> {
+export function loadReviews(businessId: string, fresh = false) {
+  return cachedQuery(
+    `biz-reviews:${businessId}`,
+    30_000,
+    () => readReviews(businessId),
+    { fresh },
+  );
+}
+
+async function readReviews(businessId: string): Promise<ReviewItem[]> {
   const [reviews, pub] = await Promise.all([
     db()
       .from("reviews")
@@ -795,13 +840,18 @@ export async function loadReviews(businessId: string): Promise<ReviewItem[]> {
   }));
 }
 
-export async function saveReviewReply(reviewId: string, body: string) {
+export async function saveReviewReply(
+  reviewId: string,
+  body: string,
+  businessId?: string,
+) {
   const text = body.trim();
   if (text.length > 2000) return "generic";
   const { error } = await db()
     .from("reviews")
     .update({ reply_body: text || null })
     .eq("id", reviewId);
+  if (!error && businessId) dropQuery(`biz-reviews:${businessId}`);
   return error ? "generic" : null;
 }
 

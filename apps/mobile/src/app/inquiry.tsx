@@ -2,7 +2,6 @@ import AsyncStorage from "@react-native-async-storage/async-storage";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { useEffect, useState } from "react";
 import { Pressable, ScrollView, Switch, View } from "react-native";
-import { SafeAreaView } from "react-native-safe-area-context";
 import { normalizePhone } from "@trazim/shared";
 import { useAuth } from "@/auth";
 import {
@@ -13,9 +12,10 @@ import {
   type PickItem,
   type When,
 } from "@/data";
+import { useNavTitle } from "@/chrome";
 import { useI18n, type MessageKey } from "@/i18n";
 import { colors } from "@/theme";
-import { Button, Field, Header, Notice, T } from "@/ui";
+import { Button, Field, Notice, T } from "@/ui";
 
 const DRAFT_KEY = "trazim.inquiry";
 const NEXT_KEY = "trazim.auth.next";
@@ -51,6 +51,7 @@ export default function InquiryScreen() {
   const businessId = params.businessId || null;
   const businessName = params.businessName || "";
   const { t, locale } = useI18n();
+  useNavTitle(t("inquiry"));
   const { userId, ready } = useAuth();
   const router = useRouter();
   const [service, setService] = useState<PickItem | null>(null);
@@ -184,8 +185,7 @@ export default function InquiryScreen() {
   }
 
   return (
-    <SafeAreaView style={{ flex: 1 }}>
-      <Header back title={t("inquiry")} />
+    <View style={{ flex: 1 }}>
       <ScrollView
         keyboardShouldPersistTaps="handled"
         contentContainerStyle={{ padding: 16, gap: 14 }}
@@ -326,6 +326,6 @@ export default function InquiryScreen() {
           </>
         )}
       </ScrollView>
-    </SafeAreaView>
+    </View>
   );
 }

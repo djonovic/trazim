@@ -4,12 +4,12 @@ import * as Linking from "expo-linking";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { useState } from "react";
 import { View } from "react-native";
-import { SafeAreaView } from "react-native-safe-area-context";
 import { readAuthLink } from "@/auth-link";
+import { useNavTitle } from "@/chrome";
 import { useI18n } from "@/i18n";
 import { supabase } from "@/supabase";
 import { colors } from "@/theme";
-import { Button, Header, Notice, T } from "@/ui";
+import { Button, Notice, T } from "@/ui";
 
 const NEXT_KEY = "trazim.auth.next";
 const TYPES = [
@@ -29,6 +29,7 @@ export default function CallbackScreen() {
   }>();
   const url = Linking.useURL();
   const { t } = useI18n();
+  useNavTitle(t("confirmTitle"));
   const router = useRouter();
   const [error, setError] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
@@ -73,8 +74,7 @@ export default function CallbackScreen() {
   }
 
   return (
-    <SafeAreaView style={{ flex: 1 }}>
-      <Header title={t("confirmTitle")} />
+    <View style={{ flex: 1 }}>
       <View style={{ padding: 20, gap: 16 }}>
         <T weight="extra" style={{ fontSize: 28 }}>
           {t("confirmTitle")}
@@ -89,7 +89,7 @@ export default function CallbackScreen() {
           pending={pending}
         />
       </View>
-    </SafeAreaView>
+    </View>
   );
 }
 

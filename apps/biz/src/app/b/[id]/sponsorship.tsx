@@ -2,7 +2,6 @@ import * as WebBrowser from "expo-web-browser";
 import { useLocalSearchParams } from "expo-router";
 import { useEffect, useState } from "react";
 import { View } from "react-native";
-import { SafeAreaView } from "react-native-safe-area-context";
 import { useRequireUser } from "@/auth";
 import { panelPath, paymentTermsPath } from "@/config";
 import {
@@ -11,9 +10,10 @@ import {
   loadSponsorships,
   type SponsorRow,
 } from "@/data";
+import { useNavTitle } from "@/chrome";
 import { useI18n, type MessageKey } from "@/i18n";
 import { colors } from "@/theme";
-import { Body, Button, Card, Header, Loading, Notice, T } from "@/ui";
+import { Body, Button, Card, Loading, Notice, T } from "@/ui";
 
 const SCOPE: Record<SponsorRow["scope"], MessageKey> = {
   home: "scopeHome",
@@ -34,6 +34,7 @@ export default function SponsorshipScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const auth = useRequireUser();
   const { t, locale } = useI18n();
+  useNavTitle(t("sponsorshipTitle"));
   const [rows, setRows] = useState<SponsorRow[] | null>(null);
   const [active, setActive] = useState(false);
   const [error, setError] = useState(false);
@@ -59,8 +60,7 @@ export default function SponsorshipScreen() {
   }, [auth.userId, id, locale]);
 
   return (
-    <SafeAreaView style={{ flex: 1 }}>
-      <Header title={t("sponsorshipTitle")} back account />
+    <View style={{ flex: 1 }}>
       {!auth.ready || (rows === null && !error) ? (
         <Loading />
       ) : error ? (
@@ -113,6 +113,6 @@ export default function SponsorshipScreen() {
           </Card>
         </Body>
       )}
-    </SafeAreaView>
+    </View>
   );
 }

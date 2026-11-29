@@ -17,6 +17,7 @@ import {
   submitReview,
 } from "@/app/actions/reviews";
 import { useAuth } from "@/components/auth/auth-provider";
+import { supabaseUrl } from "@/lib/env";
 import {
   Dialog,
   DialogContent,
@@ -38,7 +39,7 @@ type Own = {
 
 const MAX_PHOTOS = 4;
 const reviewPhotoUrl = (path: string) =>
-  `${process.env.NEXT_PUBLIC_SUPABASE_URL}/storage/v1/object/public/review-photos/${path}`;
+  `${supabaseUrl}/storage/v1/object/public/review-photos/${path}`;
 
 // localStorage, not sessionStorage: the email sign-in link opens a new tab.
 const draftKey = (businessId: string) => `trazim.review.${businessId}`;

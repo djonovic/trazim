@@ -2,7 +2,6 @@ import * as WebBrowser from "expo-web-browser";
 import { useRouter } from "expo-router";
 import { useEffect, useState } from "react";
 import { Pressable, View } from "react-native";
-import { SafeAreaView } from "react-native-safe-area-context";
 import { useRequireUser } from "@/auth";
 import { newBusinessPath } from "@/config";
 import {
@@ -14,17 +13,7 @@ import {
 import { useI18n } from "@/i18n";
 import { isConfigured } from "@/supabase";
 import { colors } from "@/theme";
-import {
-  Body,
-  Button,
-  Card,
-  Header,
-  Loading,
-  Notice,
-  Stars,
-  Stat,
-  T,
-} from "@/ui";
+import { Body, Button, Card, Loading, Notice, Stars, Stat, T } from "@/ui";
 
 export default function DashboardScreen() {
   const auth = useRequireUser();
@@ -34,19 +23,20 @@ export default function DashboardScreen() {
   const [emails, setEmails] = useState(true);
   const [error, setError] = useState(false);
   const [attempt, setAttempt] = useState(0);
+  const [refreshing, setRefreshing] = useState(false);
 
   useEffect(() => {
     if (!auth.userId) return;
     let active = true;
     Promise.all([
-      loadBusinesses(auth.userId, locale),
-      loadEmailPref(auth.userId),
+      loadBusinesses(auth.userId, locale, attempt > 0),
+      loadEmailPref(auth.userId, attempt > 0),
     ])
       .then(([list, pref]) => {
         if (!active) return;
         setEmails(pref);
         setError(false);
-        if (list.length === 1) {
+        if (list.length === 1 && attempt === 0) {
           router.replace(`/b/${list[0].id}`);
           return;
         }
@@ -54,6 +44,9 @@ export default function DashboardScreen() {
       })
       .catch(() => {
         if (active) setError(true);
+      })
+      .finally(() => {
+        if (active) setRefreshing(false);
       });
     return () => {
       active = false;
@@ -62,18 +55,16 @@ export default function DashboardScreen() {
 
   if (!isConfigured) {
     return (
-      <SafeAreaView style={{ flex: 1 }}>
-        <Header />
+      <View style={{ flex: 1 }}>
         <View style={{ padding: 20 }}>
           <Notice text={t("notConfigured")} />
         </View>
-      </SafeAreaView>
+      </View>
     );
   }
   if (!auth.ready || rows === null) {
     return (
-      <SafeAreaView style={{ flex: 1 }}>
-        <Header account />
+      <View style={{ flex: 1 }}>
         {error ? (
           <View style={{ padding: 20, gap: 12 }}>
             <Notice text={t("loadError")} />
@@ -88,14 +79,19 @@ export default function DashboardScreen() {
         ) : (
           <Loading />
         )}
-      </SafeAreaView>
+      </View>
     );
   }
 
   return (
-    <SafeAreaView style={{ flex: 1 }}>
-      <Header title={t("dashboardTitle")} account />
-      <Body>
+    <View style={{ flex: 1 }}>
+      <Body
+        refreshing={refreshing}
+        onRefresh={() => {
+          setRefreshing(true);
+          setAttempt((n) => n + 1);
+        }}
+      >
         <T weight="extra" style={{ fontSize: 28 }}>
           {t("dashboardTitle")}
         </T>
@@ -147,7 +143,7 @@ export default function DashboardScreen() {
           </>
         )}
       </Body>
-    </SafeAreaView>
+    </View>
   );
 }
 

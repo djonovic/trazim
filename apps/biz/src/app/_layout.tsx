@@ -7,15 +7,19 @@ import {
 } from "@expo-google-fonts/manrope";
 import * as Linking from "expo-linking";
 import { Stack, usePathname, useRouter } from "expo-router";
+import * as SplashScreen from "expo-splash-screen";
 import { StatusBar } from "expo-status-bar";
-import { useEffect } from "react";
+import { useEffect, type ReactNode } from "react";
 import { View } from "react-native";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 import { readAuthLink } from "@/auth-link";
 import { AuthProvider, useAuth } from "@/auth";
+import { BootSplash, LocaleSwitch } from "@/chrome";
 import { rememberLocale } from "@/data";
 import { I18nProvider, useI18n } from "@/i18n";
-import { colors } from "@/theme";
+import { colors, font } from "@/theme";
+
+SplashScreen.preventAutoHideAsync().catch(() => {});
 
 export default function RootLayout() {
   const [loaded, error] = useFonts({
@@ -23,37 +27,78 @@ export default function RootLayout() {
     Manrope_700Bold,
     Manrope_800ExtraBold,
   });
-  if (!loaded && !error) return null;
 
   return (
     <SafeAreaProvider>
       <I18nProvider>
         <AuthProvider>
-          <LocaleMemory />
-          <IncomingMagicLink />
-          <StatusBar style="dark" />
-          <View
-            style={{
-              flex: 1,
-              backgroundColor: "#e7ebf4",
-              alignItems: "center",
-            }}
-          >
+          <Boot fontsReady={loaded || Boolean(error)}>
+            <LocaleMemory />
+            <IncomingMagicLink />
+            <StatusBar style="dark" />
             <View
               style={{
                 flex: 1,
-                width: "100%",
-                maxWidth: 480,
-                backgroundColor: colors.bg,
+                backgroundColor: "#e7ebf4",
+                alignItems: "center",
               }}
             >
-              <Stack screenOptions={{ headerShown: false }} />
+              <View
+                style={{
+                  flex: 1,
+                  width: "100%",
+                  maxWidth: 480,
+                  backgroundColor: colors.bg,
+                }}
+              >
+                <Stack
+                  screenOptions={{
+                    headerStyle: { backgroundColor: colors.card },
+                    headerTintColor: colors.primary,
+                    headerTitleStyle: {
+                      fontFamily: font.bold,
+                      fontSize: 17,
+                      color: colors.text,
+                    },
+                    headerShadowVisible: false,
+                    headerRight: () => <LocaleSwitch />,
+                    animation: "slide_from_right",
+                    contentStyle: { backgroundColor: colors.bg },
+                  }}
+                >
+                  <Stack.Screen
+                    name="(tabs)"
+                    options={{ headerShown: false }}
+                  />
+                  <Stack.Screen
+                    name="auth/callback"
+                    options={{ headerBackVisible: false }}
+                  />
+                  <Stack.Screen name="login" options={{ headerShown: false }} />
+                </Stack>
+              </View>
             </View>
-          </View>
+          </Boot>
         </AuthProvider>
       </I18nProvider>
     </SafeAreaProvider>
   );
+}
+
+function Boot({
+  fontsReady,
+  children,
+}: {
+  fontsReady: boolean;
+  children: ReactNode;
+}) {
+  const { ready } = useAuth();
+  const open = fontsReady && ready;
+  useEffect(() => {
+    if (open) SplashScreen.hideAsync().catch(() => {});
+  }, [open]);
+  if (!open) return <BootSplash />;
+  return children;
 }
 
 function LocaleMemory() {

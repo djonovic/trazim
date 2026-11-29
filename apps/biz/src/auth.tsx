@@ -68,7 +68,7 @@ export function useRequireUser() {
   const auth = useAuth();
   const router = useRouter();
   useEffect(() => {
-    if (auth.ready && !auth.userId) router.replace("/login");
+    if (auth.ready && !auth.userId) router.replace("/account");
   }, [auth.ready, auth.userId, router]);
   return { ...auth, ready: auth.ready && Boolean(auth.userId) };
 }

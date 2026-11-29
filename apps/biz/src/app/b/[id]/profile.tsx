@@ -4,7 +4,6 @@ import { Image } from "expo-image";
 import { useLocalSearchParams } from "expo-router";
 import { useEffect, useMemo, useState } from "react";
 import { Pressable, View } from "react-native";
-import { SafeAreaView } from "react-native-safe-area-context";
 import { useRequireUser } from "@/auth";
 import { panelPath } from "@/config";
 import { foldSearch } from "@trazim/shared";
@@ -27,6 +26,7 @@ import {
   type MessengerMode,
   type ServicePick,
 } from "@/data";
+import { useNavTitle } from "@/chrome";
 import { useI18n, type MessageKey } from "@/i18n";
 import { colors } from "@/theme";
 import {
@@ -35,7 +35,6 @@ import {
   Card,
   Chip,
   Field,
-  Header,
   Loading,
   Notice,
   Segment,
@@ -79,6 +78,7 @@ export default function ProfileScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const auth = useRequireUser();
   const { t, locale } = useI18n();
+  useNavTitle(t("profile"));
   const [tab, setTab] = useState<Tab>("about");
   const [editor, setEditor] = useState<Editor | null | undefined>(undefined);
   const [services, setServices] = useState<ServicePick[]>([]);
@@ -109,8 +109,7 @@ export default function ProfileScreen() {
   }, [auth.ready, id, locale]);
 
   return (
-    <SafeAreaView style={{ flex: 1 }}>
-      <Header title={t("profile")} back account />
+    <View style={{ flex: 1 }}>
       <Segment
         items={TABS.map((item) => ({ id: item.id, label: t(item.key) }))}
         value={tab}
@@ -152,7 +151,7 @@ export default function ProfileScreen() {
           onChange={(photos) => setEditor({ ...editor, photos })}
         />
       )}
-    </SafeAreaView>
+    </View>
   );
 }
 
@@ -792,6 +791,8 @@ function Photos({
               source={{ uri: photo.url }}
               style={{ width: "100%", aspectRatio: 4 / 3, borderRadius: 12 }}
               contentFit="cover"
+              cachePolicy="memory-disk"
+              recyclingKey={photo.id}
             />
             {photo.isCover ? (
               <T style={{ color: colors.warmText }}>{t("photosCover")}</T>

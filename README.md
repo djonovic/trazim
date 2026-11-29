@@ -1,5 +1,24 @@
 This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
 
+## Apps on a phone
+
+`apps/mobile` (Tražim) and `apps/biz` (Tražim Biz) run in Expo Go. They read `EXPO_PUBLIC_SUPABASE_URL` and `EXPO_PUBLIC_SUPABASE_ANON_KEY` when those are set. When they are unset, both apps use the public production Supabase project already shipped on [trazim.me](https://trazim.me). The website does the same with `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_ANON_KEY`. Cloning the repo is enough. Do not put a service role key in the apps or in a public env var.
+
+```bash
+pnpm install
+pnpm --filter @trazim/mobile start
+pnpm --filter @trazim/biz start
+```
+
+Open the QR code with Expo Go on iPhone (SDK 58). Web, with no `.env`:
+
+```bash
+pnpm --filter @trazim/mobile web
+pnpm --filter @trazim/biz web
+```
+
+Biz serves on port 8082.
+
 ## Getting Started
 
 First, run the development server:

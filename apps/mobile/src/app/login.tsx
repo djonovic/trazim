@@ -2,18 +2,19 @@ import AsyncStorage from "@react-native-async-storage/async-storage";
 import { useLocalSearchParams } from "expo-router";
 import { useState } from "react";
 import { ScrollView, View } from "react-native";
-import { SafeAreaView } from "react-native-safe-area-context";
+import { useNavTitle } from "@/chrome";
 import { emailRedirectTo } from "@/auth-link";
 import { useI18n } from "@/i18n";
 import { supabase } from "@/supabase";
 import { colors } from "@/theme";
-import { Button, Field, Header, Notice, T } from "@/ui";
+import { Button, Field, Notice, T } from "@/ui";
 
 const NEXT_KEY = "trazim.auth.next";
 
 export default function LoginScreen() {
   const { reason } = useLocalSearchParams<{ reason?: string }>();
   const { t } = useI18n();
+  useNavTitle(t("loginTitle"));
   const [email, setEmail] = useState("");
   const [sentTo, setSentTo] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -47,8 +48,7 @@ export default function LoginScreen() {
   }
 
   return (
-    <SafeAreaView style={{ flex: 1 }}>
-      <Header back title={t("loginTitle")} />
+    <View style={{ flex: 1 }}>
       <ScrollView
         contentContainerStyle={{ padding: 20, gap: 16 }}
         keyboardShouldPersistTaps="handled"
@@ -100,6 +100,6 @@ export default function LoginScreen() {
           </>
         )}
       </ScrollView>
-    </SafeAreaView>
+    </View>
   );
 }
