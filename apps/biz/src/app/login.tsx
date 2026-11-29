@@ -1,0 +1,96 @@
+import AsyncStorage from "@react-native-async-storage/async-storage";
+import { useState } from "react";
+import { ScrollView, View } from "react-native";
+import { SafeAreaView } from "react-native-safe-area-context";
+import { emailRedirectTo } from "@/auth-link";
+import { useI18n } from "@/i18n";
+import { isConfigured, supabase } from "@/supabase";
+import { colors } from "@/theme";
+import { Button, Field, Header, Notice, T } from "@/ui";
+
+const NEXT_KEY = "trazimbiz.auth.next";
+
+export default function LoginScreen() {
+  const { t } = useI18n();
+  const [email, setEmail] = useState("");
+  const [sentTo, setSentTo] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [pending, setPending] = useState(false);
+
+  async function send() {
+    const value = email.trim();
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value)) {
+      setError(t("invalidEmail"));
+      return;
+    }
+    if (!supabase) {
+      setError(t("notConfigured"));
+      return;
+    }
+    setPending(true);
+    setError(null);
+    const { error: authError } = await supabase.auth.signInWithOtp({
+      email: value,
+      options: { emailRedirectTo: emailRedirectTo(), shouldCreateUser: true },
+    });
+    setPending(false);
+    if (authError) {
+      setError(authError.status === 429 ? t("rateLimited") : t("authError"));
+      return;
+    }
+    if (!(await AsyncStorage.getItem(NEXT_KEY))) {
+      await AsyncStorage.setItem(NEXT_KEY, "/");
+    }
+    setSentTo(value);
+  }
+
+  return (
+    <SafeAreaView style={{ flex: 1 }}>
+      <Header title={t("loginTitle")} />
+      <ScrollView
+        contentContainerStyle={{ padding: 20, gap: 16 }}
+        keyboardShouldPersistTaps="handled"
+      >
+        {!isConfigured ? <Notice text={t("notConfigured")} /> : null}
+        {sentTo ? (
+          <View style={{ gap: 8 }}>
+            <T weight="extra" style={{ fontSize: 28 }}>
+              {t("checkEmail")}
+            </T>
+            <T style={{ color: colors.muted, lineHeight: 22 }}>
+              {t("checkEmailText", { email: sentTo })}
+            </T>
+            <Button
+              label={t("otherEmail")}
+              tone="ghost"
+              onPress={() => setSentTo(null)}
+            />
+          </View>
+        ) : (
+          <>
+            <T weight="extra" style={{ fontSize: 28 }}>
+              {t("loginTitle")}
+            </T>
+            <T style={{ color: colors.muted, lineHeight: 22 }}>
+              {t("loginText")}
+            </T>
+            <Field
+              label={t("emailLabel")}
+              value={email}
+              placeholder={t("emailPh")}
+              onChangeText={setEmail}
+              autoCapitalize="none"
+              autoComplete="email"
+              keyboardType="email-address"
+            />
+            {error ? <Notice text={error} /> : null}
+            <Button label={t("sendLink")} onPress={send} pending={pending} />
+            <T style={{ color: colors.muted, fontSize: 12, lineHeight: 18 }}>
+              {t("terms")}
+            </T>
+          </>
+        )}
+      </ScrollView>
+    </SafeAreaView>
+  );
+}

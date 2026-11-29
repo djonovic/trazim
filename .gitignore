@@ -44,6 +44,7 @@ next-env.d.ts
 # Expo
 .expo
 apps/mobile/dist
+apps/biz/dist
 
 # E2E screenshots
 /tests/e2e/screenshots/

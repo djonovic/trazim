@@ -21,3 +21,5 @@ export type { Locale, LocaleKey } from "./locale";
 export { normalizePhone } from "./phone";
 export { photoUrl } from "./photo";
 export { foldSearch } from "./search";
+export { readAuthLink } from "./auth-link";
+export type { AuthLink } from "./auth-link";
