@@ -81,7 +81,7 @@ export function ContactButtons({
       primary
         ? "bg-primary text-primary-foreground hover:bg-primary/90"
         : "hover:border-primary/40 border bg-white",
-      layout === "bar" && "h-11 flex-1 px-2 text-sm",
+      layout === "bar" && "h-11 min-w-[46%] flex-1 px-2 text-sm",
     );
     // Once revealed, the phone button becomes a real tel: link showing the number.
     if (kind === "phone" && revealed.phone) {
@@ -122,11 +122,42 @@ export function ContactButtons({
   if (layout === "bar") {
     return (
       <div className="space-y-1.5">
-        <div className="flex gap-2">
+        <div className="flex flex-wrap gap-2">
           {button("phone", t("call"), Phone, true)}
           {button("viber", t("viber"), ViberIcon)}
           {button("whatsapp", t("whatsapp"), WhatsAppIcon)}
+          {button("email", t("email"), Mail)}
         </div>
+        {(website || instagram) && (
+          <div className="flex flex-wrap gap-2">
+            {website && (
+              <a
+                href={website}
+                target="_blank"
+                rel="noopener nofollow ugc"
+                className="inline-flex h-10 min-w-[46%] flex-1 items-center justify-center gap-2 rounded-xl border bg-white px-2 text-sm font-semibold hover:border-primary/40"
+              >
+                <Globe className="size-4" aria-hidden />
+                {t("website")}
+              </a>
+            )}
+            {instagram && (
+              <a
+                href={
+                  instagram.startsWith("http")
+                    ? instagram
+                    : `https://instagram.com/${instagram.replace(/^@/, "")}`
+                }
+                target="_blank"
+                rel="noopener nofollow ugc"
+                className="inline-flex h-10 min-w-[46%] flex-1 items-center justify-center gap-2 rounded-xl border bg-white px-2 text-sm font-semibold hover:border-primary/40"
+              >
+                <InstagramIcon className="size-4" aria-hidden />
+                {t("instagram")}
+              </a>
+            )}
+          </div>
+        )}
         {error}
       </div>
     );

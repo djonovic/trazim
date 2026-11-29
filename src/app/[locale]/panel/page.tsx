@@ -20,6 +20,13 @@ import { localePaths } from "@/lib/seo/metadata";
 import { sponsorshipPhase, type SponsorScope } from "@/lib/sponsorship-pricing";
 import { paymentsEnabled } from "@/lib/stripe/config";
 
+const COMPLETE_STEPS = [
+  ["description", "completeDescription", "profile"],
+  ["hours", "completeHours", "hours"],
+  ["prices", "completePrices", "prices"],
+  ["photos", "completePhotos", "photos"],
+] as const;
+
 export async function generateMetadata({
   params,
 }: PageProps<"/[locale]/panel">): Promise<Metadata> {
@@ -129,9 +136,16 @@ export default async function PanelPage({
       </section>
 
       {businesses.length === 0 ? (
-        <p className="rounded-2xl border border-dashed p-10 text-center text-muted-foreground">
-          {t("empty")}
-        </p>
+        <div className="space-y-4 rounded-2xl border border-dashed p-10 text-center">
+          <p className="text-muted-foreground">{t("empty")}</p>
+          <Link
+            href="/panel/novi"
+            className="inline-flex h-11 items-center gap-2 rounded-full bg-primary px-5 font-semibold text-primary-foreground"
+          >
+            <Plus className="size-4" aria-hidden />
+            {t("new")}
+          </Link>
+        </div>
       ) : (
         <ul className="space-y-4">
           {businesses.map((b) => (
@@ -198,6 +212,16 @@ export default async function PanelPage({
                   </dd>
                 </div>
               </dl>
+              <ProfileCompleteness
+                businessId={b.id}
+                completeness={b.completeness}
+                label={(key) => t(key)}
+                title={t("completeTitle", {
+                  done: Object.values(b.completeness).filter(Boolean).length,
+                  total: 4,
+                })}
+                hint={t("completeHint")}
+              />
               <SponsorshipPanel
                 businessId={b.id}
                 businessStatus={b.status}
@@ -244,5 +268,63 @@ export default async function PanelPage({
         </ul>
       )}
     </main>
+  );
+}
+
+function ProfileCompleteness({
+  businessId,
+  completeness,
+  title,
+  hint,
+  label,
+}: {
+  businessId: string;
+  completeness: {
+    description: boolean;
+    hours: boolean;
+    prices: boolean;
+    photos: boolean;
+  };
+  title: string;
+  hint: string;
+  label: (key: (typeof COMPLETE_STEPS)[number][1]) => string;
+}) {
+  const missing = COMPLETE_STEPS.filter(([key]) => !completeness[key]);
+  if (missing.length === 0) return null;
+  const done = COMPLETE_STEPS.length - missing.length;
+  return (
+    <div className="space-y-2 rounded-xl bg-muted/60 p-3">
+      <p className="text-sm font-semibold">{title}</p>
+      <div
+        className="h-1.5 overflow-hidden rounded-full bg-border"
+        role="progressbar"
+        aria-valuenow={done}
+        aria-valuemin={0}
+        aria-valuemax={COMPLETE_STEPS.length}
+        aria-label={title}
+      >
+        <div
+          className="h-full rounded-full bg-primary"
+          style={{ width: `${(done / COMPLETE_STEPS.length) * 100}%` }}
+        />
+      </div>
+      <p className="text-sm text-muted-foreground">{hint}</p>
+      <ul className="flex flex-wrap gap-2">
+        {missing.map(([, key, tab]) => (
+          <li key={key}>
+            <Link
+              href={{
+                pathname: "/panel/[id]",
+                params: { id: businessId },
+                query: { tab },
+              }}
+              className="inline-flex h-8 items-center rounded-full bg-background px-3 text-sm font-semibold text-primary ring-1 ring-border hover:bg-accent"
+            >
+              {label(key)}
+            </Link>
+          </li>
+        ))}
+      </ul>
+    </div>
   );
 }

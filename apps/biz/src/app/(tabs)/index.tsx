@@ -167,7 +167,9 @@ export function EmailToggle({
       </T>
       <Pressable
         accessibilityRole="switch"
+        accessibilityLabel={t("emailInquiries")}
         accessibilityState={{ checked: value, disabled: pending }}
+        disabled={pending}
         onPress={() => {
           setPending(true);
           setError(false);
@@ -177,19 +179,52 @@ export function EmailToggle({
           });
         }}
         style={{
-          alignSelf: "flex-start",
-          borderRadius: 999,
-          paddingHorizontal: 14,
-          paddingVertical: 8,
-          backgroundColor: value ? colors.primary : colors.chip,
+          flexDirection: "row",
+          alignItems: "center",
+          gap: 12,
+          opacity: pending ? 0.6 : 1,
         }}
       >
-        <T style={{ color: value ? colors.onPrimary : colors.primary }}>
-          {t("emailInquiries")}: {value ? t("emailOn") : t("emailOff")}
-        </T>
+        <View style={{ flex: 1, gap: 2 }}>
+          <T>{t("emailInquiries")}</T>
+          <T style={{ color: colors.muted, fontSize: 13 }}>
+            {value ? t("emailOn") : t("emailOff")}
+          </T>
+        </View>
+        <TrackSwitch on={value} />
       </Pressable>
       {error ? <Notice text={t("saveError")} /> : null}
     </Card>
+  );
+}
+
+/** 48×28 track, 22px knob, 3px inset. Travel is 20px, so the knob stays inside. */
+function TrackSwitch({ on }: { on: boolean }) {
+  const knob = 22;
+  const pad = 3;
+  const width = 48;
+  const travel = width - knob - pad * 2;
+  return (
+    <View
+      style={{
+        width,
+        height: 28,
+        borderRadius: 999,
+        backgroundColor: on ? colors.primary : colors.line,
+        padding: pad,
+        justifyContent: "center",
+      }}
+    >
+      <View
+        style={{
+          width: knob,
+          height: knob,
+          borderRadius: knob / 2,
+          backgroundColor: "#ffffff",
+          transform: [{ translateX: on ? travel : 0 }],
+        }}
+      />
+    </View>
   );
 }
 

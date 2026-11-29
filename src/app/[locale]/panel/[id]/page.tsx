@@ -17,6 +17,22 @@ import { getOwnedBusiness, listRecentInquiries } from "@/lib/queries/panel";
 import { getTaxonomy } from "@/lib/queries/taxonomy";
 import { localePaths } from "@/lib/seo/metadata";
 
+const EDITOR_TABS = [
+  "profile",
+  "services",
+  "hours",
+  "prices",
+  "photos",
+  "reviews",
+  "inquiries",
+  "share",
+] as const;
+
+function editorTab(value: string | string[] | undefined) {
+  const raw = Array.isArray(value) ? value[0] : value;
+  return EDITOR_TABS.find((tab) => tab === raw);
+}
+
 const LANGUAGES = [
   "sr-Latn-ME",
   "en",
@@ -247,7 +263,7 @@ export default async function EditBusinessPage({
         </p>
       )}
       <BusinessEditor
-        initialTab={query.tab === "inquiries" ? "inquiries" : undefined}
+        initialTab={editorTab(query.tab)}
         business={editorBusiness}
         options={{
           services: services.map((s) => ({
