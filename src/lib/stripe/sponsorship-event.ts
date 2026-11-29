@@ -1,5 +1,6 @@
 import type Stripe from "stripe";
 import { z } from "zod";
+import { liveStripeKeysAllowed } from "./keys.ts";
 import {
   placementFields,
   sponsorChargeCents,
@@ -59,7 +60,8 @@ export function planFromStripeEvent(
   if (!PAID_EVENTS.has(event.type)) {
     return { action: "skip", reason: "ignored" };
   }
-  if (session.id.includes("_live_")) {
+  // Preview, dev, and local ignore live sessions even if a live event is signed.
+  if (session.id.includes("_live_") && !liveStripeKeysAllowed()) {
     return { action: "skip", reason: "live" };
   }
   if (!session.id.startsWith("cs_")) {

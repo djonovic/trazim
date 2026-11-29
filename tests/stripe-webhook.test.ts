@@ -60,6 +60,24 @@ const check = (name: string, ok: boolean, extra = "") => {
   if (!ok) failures++;
 };
 
+function withEnv(values: Record<string, string | undefined>, run: () => void) {
+  const previous = new Map<string, string | undefined>();
+  for (const key of Object.keys(values)) {
+    previous.set(key, process.env[key]);
+    const value = values[key];
+    if (value === undefined) delete process.env[key];
+    else process.env[key] = value;
+  }
+  try {
+    run();
+  } finally {
+    for (const [key, value] of previous) {
+      if (value === undefined) delete process.env[key];
+      else process.env[key] = value;
+    }
+  }
+}
+
 function outcome(plan: FulfillmentPlan) {
   return plan.action === "skip" ? plan.reason : "insert";
 }
@@ -71,30 +89,64 @@ check(
     sponsorChargeCents("service", "month") === SPONSOR_PRICES.other * 100,
 );
 
-check(
-  "live and incomplete keys keep payments off",
-  paymentsConfigured({
-    secret: "sk_test_x",
-    webhook: "whsec_x",
-    publishable: "pk_test_x",
-  }) &&
-    !paymentsConfigured({
-      secret: "sk_live_x",
-      webhook: "whsec_x",
-      publishable: "pk_test_x",
-    }) &&
-    !paymentsConfigured({
+const liveKeys = {
+  secret: "sk_live_x",
+  webhook: "whsec_x",
+  publishable: "pk_live_x",
+};
+
+withEnv({ VERCEL_ENV: undefined }, () => {
+  check(
+    "live and incomplete keys keep payments off",
+    paymentsConfigured({
       secret: "sk_test_x",
       webhook: "whsec_x",
-      publishable: "pk_live_x",
-    }) &&
-    !paymentsConfigured({ secret: "sk_test_x", webhook: "whsec_x" }) &&
-    paymentsConfigured({
-      secret: "rkcs_test_x",
-      webhook: "whsec_x",
       publishable: "pk_test_x",
-    }),
-);
+    }) &&
+      !paymentsConfigured({ ...liveKeys, publishable: "pk_test_x" }) &&
+      !paymentsConfigured({ ...liveKeys, secret: "rk_live_x" }) &&
+      !paymentsConfigured({
+        secret: "sk_test_x",
+        webhook: "whsec_x",
+        publishable: "pk_live_x",
+      }) &&
+      !paymentsConfigured({ secret: "sk_test_x", webhook: "whsec_x" }) &&
+      paymentsConfigured({
+        secret: "rkcs_test_x",
+        webhook: "whsec_x",
+        publishable: "pk_test_x",
+      }) &&
+      paymentsConfigured({
+        secret: "rk_test_x",
+        webhook: "whsec_x",
+        publishable: "pk_test_x",
+      }),
+  );
+});
+
+for (const vercelEnv of ["preview", "development"]) {
+  withEnv({ VERCEL_ENV: vercelEnv, NODE_ENV: "production" }, () => {
+    check(
+      `${vercelEnv} rejects live keys even when NODE_ENV is production`,
+      !paymentsConfigured(liveKeys) &&
+        !paymentsConfigured({ ...liveKeys, secret: "rk_live_x" }),
+    );
+  });
+}
+
+withEnv({ VERCEL_ENV: "production" }, () => {
+  check(
+    "production accepts sk_live_ and rk_live_ with pk_live_",
+    paymentsConfigured(liveKeys) &&
+      paymentsConfigured({ ...liveKeys, secret: "rk_live_x" }) &&
+      paymentsConfigured({
+        secret: "sk_test_x",
+        webhook: "whsec_x",
+        publishable: "pk_test_x",
+      }) &&
+      !paymentsConfigured({ secret: "sk_live_x", webhook: "whsec_x" }),
+  );
+});
 
 let badSignature = false;
 try {
@@ -243,15 +295,40 @@ check(
   ) === "metadata",
 );
 
-check(
-  "a live-mode session id does not activate",
-  outcome(
-    planFromStripeEvent(
-      signed("checkout.session.completed", session({ id: "cs_live_abc" })),
-      now,
-    ),
-  ) === "live",
-);
+withEnv({ VERCEL_ENV: undefined }, () => {
+  check(
+    "a live-mode session id does not activate outside production",
+    outcome(
+      planFromStripeEvent(
+        signed("checkout.session.completed", session({ id: "cs_live_abc" })),
+        now,
+      ),
+    ) === "live",
+  );
+});
+
+withEnv({ VERCEL_ENV: "preview", NODE_ENV: "production" }, () => {
+  check(
+    "a live-mode session id does not activate on preview",
+    outcome(
+      planFromStripeEvent(
+        signed("checkout.session.completed", session({ id: "cs_live_abc" })),
+        now,
+      ),
+    ) === "live",
+  );
+});
+
+withEnv({ VERCEL_ENV: "production" }, () => {
+  const live = planFromStripeEvent(
+    signed("checkout.session.completed", session({ id: "cs_live_abc" })),
+    now,
+  );
+  check(
+    "production activates a paid live checkout session",
+    live.action === "insert" && live.row.payment_ref === "cs_live_abc",
+  );
+});
 
 assert.equal(failures, 0, `${failures} failed`);
 console.log("stripe webhook checks passed");
