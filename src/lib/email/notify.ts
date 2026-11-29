@@ -9,6 +9,7 @@ import {
   asLocale,
   placePhrase,
   renderInquiryMail,
+  renderMessageMail,
   renderReplyMail,
   serviceName,
   type MailKind,
@@ -35,7 +36,7 @@ async function claim(
   key: string,
   kind: MailKind,
   recipientId: string,
-  inquiryId: string,
+  inquiryId: string | null,
   businessId: string,
 ) {
   const { data, error } = await createAdminClient().rpc("claim_email_send", {
@@ -158,6 +159,45 @@ export function notifyNewInquiry(inquiryId: string) {
   });
 }
 
+async function sendNewMessage(messageId: string) {
+  if (!willSendMail()) return;
+  const { data, error } = await createAdminClient().rpc("message_mail", {
+    p_message_id: messageId,
+  });
+  if (error) {
+    console.error("message mail failed", error.message);
+    return;
+  }
+  const row = data?.[0];
+  if (!row?.recipient_email) return;
+  const locale = asLocale(row.locale);
+  const token = row.unsubscribe_token;
+  const threadPath = getPathname({
+    locale,
+    href: { pathname: "/poruke/[id]", params: { id: row.conversation_id } },
+  });
+  const mail = renderMessageMail({
+    locale,
+    forBusiness: row.for_business,
+    businessName: row.business_name,
+    senderName: row.sender_name,
+    body: row.body,
+    threadUrl: absoluteUrl(threadPath),
+    unsubscribeUrl: unsubscribeUrl(locale, token, "message"),
+  });
+  const key = `message:${messageId}`;
+  if (!(await claim(key, "message", row.recipient_id, null, row.business_id)))
+    return;
+  const sent = await deliverEmail({
+    to: row.recipient_email,
+    subject: mail.subject,
+    html: mail.html,
+    text: mail.text,
+    unsubscribeUrl: oneClickUrl(token, "message"),
+  });
+  if (sent) await markSent(key);
+}
+
 /** After the reply row is stored. Failures stay in the log. */
 export function notifyInquiryReply(inquiryId: string, businessId: string) {
   after(async () => {
@@ -165,6 +205,17 @@ export function notifyInquiryReply(inquiryId: string, businessId: string) {
       await sendInquiryReply(inquiryId, businessId);
     } catch (e) {
       console.error("reply email failed", e instanceof Error ? e.message : e);
+    }
+  });
+}
+
+/** After the message row is stored. One mail per message, if they still want it. */
+export function notifyNewMessage(messageId: string) {
+  after(async () => {
+    try {
+      await sendNewMessage(messageId);
+    } catch (e) {
+      console.error("message email failed", e instanceof Error ? e.message : e);
     }
   });
 }

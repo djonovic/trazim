@@ -1878,5 +1878,345 @@ check(
     ).email_new_inquiries === true,
 );
 
+// --- Direct messages --------------------------------------------------------
+const messageFail = async (role, uid, sql, params) => {
+  try {
+    await as(role, uid, () => db.query(sql, params));
+    return "";
+  } catch (e) {
+    return String(e.message ?? e);
+  }
+};
+
+const thread = (
+  await as("authenticated", customer, () =>
+    one(`select open_conversation($1) as id`, [biz]),
+  )
+).id;
+const threadAgain = (
+  await as("authenticated", customer, () =>
+    one(`select open_conversation($1) as id`, [biz]),
+  )
+).id;
+check(
+  "one thread per person and business",
+  Boolean(thread) && thread === threadAgain,
+);
+check(
+  "the owner can't open a thread with their own business",
+  (
+    await messageFail("authenticated", owner, `select open_conversation($1)`, [
+      biz,
+    ])
+  ).includes("not_allowed"),
+);
+check(
+  "anon can't open a thread",
+  (await messageFail("anon", null, `select open_conversation($1)`, [biz]))
+    .length > 0,
+);
+await db.query(`update businesses set status='suspended' where id=$1`, [biz]);
+const otherCustomer = (
+  await one(`insert into auth.users default values returning id`)
+).id;
+check(
+  "a suspended business can't be messaged",
+  (
+    await messageFail(
+      "authenticated",
+      otherCustomer,
+      `select open_conversation($1)`,
+      [biz],
+    )
+  ).includes("not_allowed"),
+);
+await db.query(`update businesses set status='active' where id=$1`, [biz]);
+check(
+  "only the two parties and an admin can read the thread",
+  (await fails(
+    as("anon", null, () =>
+      db.query(`select id from conversations where id=$1`, [thread]),
+    ),
+  )) &&
+    (
+      await as("authenticated", user2, () =>
+        db.query(`select id from conversations where id=$1`, [thread]),
+      )
+    ).rows.length === 0 &&
+    (
+      await as("authenticated", customer, () =>
+        db.query(`select id from conversations where id=$1`, [thread]),
+      )
+    ).rows.length === 1 &&
+    (
+      await as("authenticated", owner, () =>
+        db.query(`select id from conversations where id=$1`, [thread]),
+      )
+    ).rows.length === 1 &&
+    (
+      await as("authenticated", admin, () =>
+        db.query(`select id from conversations where id=$1`, [thread]),
+      )
+    ).rows.length === 1,
+);
+check(
+  "a party can't insert a message except through send_message",
+  (await fails(
+    as("authenticated", customer, () =>
+      db.query(
+        `insert into messages (conversation_id, sender_id, body) values ($1, $2, 'Direktno ne smije')`,
+        [thread, customer],
+      ),
+    ),
+  )) &&
+    (await fails(
+      as("authenticated", customer, () =>
+        db.query(`update conversations set user_unread=9 where id=$1`, [
+          thread,
+        ]),
+      ),
+    )),
+);
+check(
+  "an empty or oversized message is rejected",
+  (
+    await messageFail(
+      "authenticated",
+      customer,
+      `select send_message($1, $2)`,
+      [thread, "   "],
+    )
+  ).includes("invalid_body") &&
+    (
+      await messageFail(
+        "authenticated",
+        customer,
+        `select send_message($1, $2)`,
+        [thread, "a".repeat(2001)],
+      )
+    ).includes("invalid_body"),
+);
+check(
+  "a stranger can't write in the thread",
+  (
+    await messageFail("authenticated", user2, `select send_message($1, $2)`, [
+      thread,
+      "Zdravo",
+    ])
+  ).includes("not_allowed"),
+);
+const firstMessage = (
+  await as("authenticated", customer, () =>
+    one(`select send_message($1, $2) as id`, [
+      thread,
+      "  Zdravo, da li radite u subotu?  ",
+    ]),
+  )
+).id;
+const stored = await one(
+  `select body, business_unread, user_unread, last_message_body from messages m join conversations c on c.id=m.conversation_id where m.id=$1`,
+  [firstMessage],
+);
+check(
+  "the message is trimmed and counts as unread for the business",
+  stored.body === "Zdravo, da li radite u subotu?" &&
+    stored.business_unread === 1 &&
+    stored.user_unread === 0 &&
+    stored.last_message_body === "Zdravo, da li radite u subotu?",
+);
+check(
+  "only the two parties can read the message",
+  (
+    await as("authenticated", customer, () =>
+      db.query(`select body from messages where id=$1`, [firstMessage]),
+    )
+  ).rows.length === 1 &&
+    (
+      await as("authenticated", owner, () =>
+        db.query(`select body from messages where id=$1`, [firstMessage]),
+      )
+    ).rows.length === 1 &&
+    (
+      await as("authenticated", user2, () =>
+        db.query(`select id from messages where id=$1`, [firstMessage]),
+      )
+    ).rows.length === 0 &&
+    (await fails(
+      as("anon", null, () =>
+        db.query(`select id from messages where id=$1`, [firstMessage]),
+      ),
+    )),
+);
+const ownerInbox = (
+  await as("authenticated", owner, () =>
+    db.query(
+      `select user_name, unread, role from my_conversations() where id=$1`,
+      [thread],
+    ),
+  )
+).rows;
+const seekerInbox = (
+  await as("authenticated", customer, () =>
+    db.query(`select unread, role from my_conversations() where id=$1`, [
+      thread,
+    ]),
+  )
+).rows;
+check(
+  "each side sees the thread with their own unread count",
+  ownerInbox.length === 1 &&
+    ownerInbox[0].role === "business" &&
+    ownerInbox[0].user_name === "Ana Kupac" &&
+    ownerInbox[0].unread === 1 &&
+    seekerInbox.length === 1 &&
+    seekerInbox[0].role === "user" &&
+    seekerInbox[0].unread === 0 &&
+    (
+      await as("authenticated", user2, () =>
+        db.query(`select id from my_conversations()`),
+      )
+    ).rows.length === 0,
+);
+await as("authenticated", owner, () =>
+  db.query(`select send_message($1, $2)`, [thread, "Da, radimo od 9."]),
+);
+check(
+  "a reply unreads the customer and clears the business",
+  (
+    await one(
+      `select user_unread, business_unread from conversations where id=$1`,
+      [thread],
+    )
+  ).user_unread === 1 &&
+    (
+      await one(`select business_unread from conversations where id=$1`, [
+        thread,
+      ])
+    ).business_unread === 0,
+);
+await as("authenticated", customer, () =>
+  db.query(`select mark_conversation_read($1)`, [thread]),
+);
+check(
+  "marking read clears only that side",
+  (await one(`select user_unread from conversations where id=$1`, [thread]))
+    .user_unread === 0 &&
+    (
+      await messageFail(
+        "authenticated",
+        user2,
+        `select mark_conversation_read($1)`,
+        [thread],
+      )
+    ).includes("not_allowed"),
+);
+const toOwner = (
+  await as("service_role", null, () =>
+    db.query(
+      `select recipient_email, for_business, business_name from message_mail($1)`,
+      [firstMessage],
+    ),
+  )
+).rows;
+check(
+  "a customer message is mailed to the business",
+  toOwner.length === 1 &&
+    toOwner[0].recipient_email === "marko@example.com" &&
+    toOwner[0].for_business === true &&
+    toOwner[0].business_name === "Marko V.",
+);
+await db.query(`update profiles set email_messages=false where id=$1`, [owner]);
+check(
+  "a business that turned message mail off is left out",
+  (
+    await as("service_role", null, () =>
+      db.query(`select recipient_id from message_mail($1)`, [firstMessage]),
+    )
+  ).rows.length === 0,
+);
+await db.query(`update profiles set email_messages=true where id=$1`, [owner]);
+check(
+  "the customer and anon can't read the mail recipient",
+  (
+    await messageFail(
+      "authenticated",
+      customer,
+      `select recipient_email from message_mail($1)`,
+      [firstMessage],
+    )
+  ).length > 0 &&
+    (
+      await messageFail(
+        "anon",
+        null,
+        `select recipient_email from message_mail($1)`,
+        [firstMessage],
+      )
+    ).length > 0,
+);
+const messageKey = `message:${firstMessage}`;
+const messageClaim = await as("service_role", null, () =>
+  one(`select claim_email_send($1, 'message', $2, null, $3) as ok`, [
+    messageKey,
+    owner,
+    biz,
+  ]),
+);
+const messageClaimAgain = await as("service_role", null, () =>
+  one(`select claim_email_send($1, 'message', $2, null, $3) as ok`, [
+    messageKey,
+    owner,
+    biz,
+  ]),
+);
+check(
+  "a message mail can be claimed only once",
+  messageClaim.ok === true && messageClaimAgain.ok === false,
+);
+const keptMessageToken = (
+  await one(`select email_unsubscribe_token from profiles where id=$1`, [
+    customer,
+  ])
+).email_unsubscribe_token;
+check(
+  "the message unsubscribe link turns message mail off",
+  (
+    await as("anon", null, () =>
+      one(`select unsubscribe_email($1::uuid, 'message') as ok`, [
+        keptMessageToken,
+      ]),
+    )
+  ).ok === true &&
+    (await one(`select email_messages from profiles where id=$1`, [customer]))
+      .email_messages === false,
+);
+await db.query(`update profiles set email_messages=true where id=$1`, [
+  customer,
+]);
+let blocked = false;
+for (let i = 0; i < 40; i++) {
+  const err = await messageFail(
+    "authenticated",
+    customer,
+    `select send_message($1, $2)`,
+    [thread, `poruka ${i}`],
+  );
+  if (err) {
+    blocked = err.includes("rate_limited");
+    break;
+  }
+}
+const sentByCustomer = (
+  await one(
+    `select count(*)::int n from messages where sender_id=$1 and created_at > now() - interval '1 hour'`,
+    [customer],
+  )
+).n;
+check(
+  "a person can send 30 messages an hour",
+  blocked && sentByCustomer === 30,
+  String(sentByCustomer),
+);
+
 console.log(failures ? `\n${failures} FAILED` : "\nAll checks passed");
 process.exit(failures ? 1 : 0);

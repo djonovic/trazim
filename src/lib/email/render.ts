@@ -9,7 +9,7 @@ const copy: Record<Locale, typeof me.Email> = {
   ru: ru.Email,
 };
 
-export type MailKind = "inquiry_new" | "inquiry_reply";
+export type MailKind = "inquiry_new" | "inquiry_reply" | "message";
 
 export type InquiryMailInput = {
   locale: Locale;
@@ -29,6 +29,16 @@ export type ReplyMailInput = {
   place: string;
   reply: string;
   accountUrl: string;
+  unsubscribeUrl: string;
+};
+
+export type MessageMailInput = {
+  locale: Locale;
+  forBusiness: boolean;
+  businessName: string;
+  senderName: string;
+  body: string;
+  threadUrl: string;
   unsubscribeUrl: string;
 };
 
@@ -238,6 +248,43 @@ export function renderReplyMail(input: ReplyMailInput): RenderedMail {
       button: t.button,
       buttonUrl: input.accountUrl,
       unsubscribeLabel: t.unsubscribe,
+      unsubscribeUrl: input.unsubscribeUrl,
+    }),
+  };
+}
+
+export function renderMessageMail(input: MessageMailInput): RenderedMail {
+  const block = copy[input.locale].message;
+  const variant = input.forBusiness ? block.toBusiness : block.toUser;
+  const sender = input.senderName.trim() || block.someone;
+  const vars = { business: input.businessName, sender };
+  const subject = fill(variant.subject, vars);
+  const body = fill(variant.body, vars);
+  const snippet = excerpt(input.body);
+  const text = [
+    subject,
+    "",
+    body,
+    "",
+    `${block.excerpt}: ${snippet}`,
+    "",
+    `${block.button}: ${input.threadUrl}`,
+    "",
+    `${block.unsubscribe} ${input.unsubscribeUrl}`,
+  ].join("\n");
+  return {
+    subject,
+    text,
+    html: layout({
+      locale: input.locale,
+      subject,
+      preheader: body,
+      heading: variant.heading,
+      paragraphs: [fillHtml(variant.body, vars)],
+      quote: { label: block.excerpt, body: snippet },
+      button: block.button,
+      buttonUrl: input.threadUrl,
+      unsubscribeLabel: block.unsubscribe,
       unsubscribeUrl: input.unsubscribeUrl,
     }),
   };

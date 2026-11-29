@@ -91,6 +91,16 @@ export default function BusinessScreen() {
               return ok;
             }}
           />
+          <Pressable
+            onPress={() => router.navigate("/inbox")}
+            accessibilityRole="button"
+          >
+            <Card>
+              <T weight="bold" style={{ fontSize: 18 }}>
+                {t("tabInbox")}
+              </T>
+            </Card>
+          </Pressable>
           {LINKS.map((link) => (
             <Pressable
               key={link.href}

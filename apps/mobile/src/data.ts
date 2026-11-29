@@ -854,3 +854,126 @@ export async function revealContact(
     error: body?.error === "limit" ? "limit" : "generic",
   };
 }
+
+export type ConversationRow = {
+  id: string;
+  business_id: string;
+  business_name: string;
+  business_slug: string;
+  user_id: string;
+  user_name: string;
+  last_message_at: string | null;
+  last_message_body: string | null;
+  last_sender_id: string | null;
+  unread: number;
+  role: string;
+};
+
+export type ChatMessage = {
+  id: string;
+  sender_id: string;
+  body: string;
+  created_at: string;
+};
+
+function messageError(message: string) {
+  if (message.includes("rate_limited")) return "limit" as const;
+  if (message.includes("invalid_body")) return "invalid" as const;
+  if (message.includes("not_allowed")) return "own" as const;
+  return "generic" as const;
+}
+
+function notifyMessage(messageId: string) {
+  db()
+    .auth.getSession()
+    .then(({ data }) => {
+      const token = data.session?.access_token;
+      if (!token) return;
+      fetch(`${appConfig().siteUrl}/api/mobile/message-notify`, {
+        method: "POST",
+        headers: {
+          "content-type": "application/json",
+          authorization: `Bearer ${token}`,
+        },
+        body: JSON.stringify({ messageId }),
+      }).catch(() => {});
+    })
+    .catch(() => {});
+}
+
+export async function listConversations(role: "user" | "business") {
+  const { data, error } = await db().rpc("my_conversations");
+  if (error) throw new Error(error.message);
+  return (data ?? []).filter((row) => row.role === role);
+}
+
+export async function openConversation(businessId: string) {
+  const { data, error } = await db().rpc("open_conversation", {
+    p_business_id: businessId,
+  });
+  if (error || !data) {
+    return { ok: false as const, error: messageError(error?.message ?? "") };
+  }
+  return { ok: true as const, id: data };
+}
+
+export async function listThread(conversationId: string) {
+  const { data, error } = await db()
+    .from("messages")
+    .select("id, sender_id, body, created_at")
+    .eq("conversation_id", conversationId)
+    .order("created_at", { ascending: true });
+  if (error) throw new Error(error.message);
+  return data ?? [];
+}
+
+export async function postMessage(conversationId: string, body: string) {
+  const text = body.trim();
+  const { data, error } = await db().rpc("send_message", {
+    p_conversation_id: conversationId,
+    p_body: text,
+  });
+  if (error || !data) {
+    return { ok: false as const, error: messageError(error?.message ?? "") };
+  }
+  notifyMessage(data);
+  const { data: row } = await db()
+    .from("messages")
+    .select("id, sender_id, body, created_at")
+    .eq("id", data)
+    .maybeSingle();
+  return {
+    ok: true as const,
+    message: row ?? {
+      id: data,
+      sender_id: "",
+      body: text,
+      created_at: new Date().toISOString(),
+    },
+  };
+}
+
+export async function markRead(conversationId: string) {
+  const { error } = await db().rpc("mark_conversation_read", {
+    p_conversation_id: conversationId,
+  });
+  return !error;
+}
+
+export async function loadMessagePref(userId: string) {
+  const { data, error } = await db()
+    .from("profiles")
+    .select("email_messages")
+    .eq("id", userId)
+    .maybeSingle();
+  if (error) throw new Error(error.message);
+  return data?.email_messages ?? true;
+}
+
+export async function saveMessagePref(userId: string, enabled: boolean) {
+  const { error } = await db()
+    .from("profiles")
+    .update({ email_messages: enabled })
+    .eq("id", userId);
+  return !error;
+}

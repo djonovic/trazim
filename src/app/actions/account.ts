@@ -3,7 +3,11 @@
 import { z } from "zod";
 import { createClient } from "@/lib/supabase/server";
 
-const prefFields = ["email_new_inquiries", "email_inquiry_replies"] as const;
+const prefFields = [
+  "email_new_inquiries",
+  "email_inquiry_replies",
+  "email_messages",
+] as const;
 type PrefField = (typeof prefFields)[number];
 
 /** Turns one kind of inquiry mail on or off for the signed-in person. */
@@ -16,7 +20,9 @@ export async function updateEmailPref(field: PrefField, enabled: boolean) {
   const patch =
     field === "email_new_inquiries"
       ? { email_new_inquiries: enabled }
-      : { email_inquiry_replies: enabled };
+      : field === "email_inquiry_replies"
+        ? { email_inquiry_replies: enabled }
+        : { email_messages: enabled };
   const { error } = await supabase
     .from("profiles")
     .update(patch)

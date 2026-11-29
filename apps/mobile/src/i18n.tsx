@@ -189,6 +189,22 @@ const me = {
   tabHome: "Početna",
   tabInquiries: "Upiti",
   tabAccount: "Nalog",
+  tabMessages: "Poruke",
+  messagesEmpty: "Još nema poruka. Otvori profil i pošalji prvu.",
+  messagesSignIn: "Prijavi se da vidiš poruke i da pišeš biznisima.",
+  sendMessage: "Pošalji poruku",
+  chatPlaceholder: "Napiši poruku…",
+  chatSend: "Pošalji",
+  chatEmpty: "Napiši prvu poruku. Vidi je samo ovaj biznis.",
+  chatLimit: "Poslao si mnogo poruka. Sačekaj malo pa pokušaj ponovo.",
+  chatInvalid: "Poruka treba da ima od 1 do 2000 znakova.",
+  chatError: "Poruka nije poslata. Pokušaj ponovo.",
+  chatOwn: "Ovo je tvoj biznis. Poruke mušterija vidiš u Tražim Biz.",
+  emailMessages: "Mejl za nove poruke",
+  emailMessagesHint:
+    "Kad ti biznis pošalje poruku, šaljemo mejl sa linkom na razgovor.",
+  emailOn: "Uključeno",
+  emailOff: "Isključeno",
 };
 
 type Message = typeof me;
@@ -371,6 +387,22 @@ const en: Message = {
   tabHome: "Home",
   tabInquiries: "Inquiries",
   tabAccount: "Account",
+  tabMessages: "Messages",
+  messagesEmpty: "No messages yet. Open a profile and send the first one.",
+  messagesSignIn: "Sign in to see your messages and write to a business.",
+  sendMessage: "Send a message",
+  chatPlaceholder: "Write a message…",
+  chatSend: "Send",
+  chatEmpty: "Write the first message. Only this business can see it.",
+  chatLimit: "You've sent a lot of messages. Wait a bit and try again.",
+  chatInvalid: "A message needs between 1 and 2,000 characters.",
+  chatError: "The message wasn't sent. Try again.",
+  chatOwn: "This is your business. Customer messages are in Tražim Biz.",
+  emailMessages: "Email for new messages",
+  emailMessagesHint:
+    "When a business messages you, we email a link to the conversation.",
+  emailOn: "On",
+  emailOff: "Off",
 };
 
 const ru: Message = {
@@ -552,6 +584,23 @@ const ru: Message = {
   tabHome: "Главная",
   tabInquiries: "Запросы",
   tabAccount: "Аккаунт",
+  tabMessages: "Сообщения",
+  messagesEmpty: "Сообщений пока нет. Откройте профиль и напишите первым.",
+  messagesSignIn: "Войдите, чтобы видеть сообщения и писать бизнесам.",
+  sendMessage: "Написать",
+  chatPlaceholder: "Напишите сообщение…",
+  chatSend: "Отправить",
+  chatEmpty: "Напишите первое сообщение. Его увидит только этот бизнес.",
+  chatLimit:
+    "Вы отправили много сообщений. Подождите немного и попробуйте снова.",
+  chatInvalid: "В сообщении должно быть от 1 до 2000 символов.",
+  chatError: "Сообщение не отправлено. Попробуйте ещё раз.",
+  chatOwn: "Это ваш бизнес. Сообщения клиентов — в Tražim Biz.",
+  emailMessages: "Письма о новых сообщениях",
+  emailMessagesHint:
+    "Когда бизнес вам пишет, мы отправляем письмо со ссылкой на переписку.",
+  emailOn: "Включено",
+  emailOff: "Выключено",
 };
 
 const all: Record<Locale, Message> = { "sr-Latn-ME": me, en, ru };
