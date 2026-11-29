@@ -1,4 +1,5 @@
 import "server-only";
+import { REVIEW_PHOTO_BUCKET, signedReviewPhotoUrls } from "@trazim/shared";
 import { unstable_cache } from "next/cache";
 import type { Tables } from "@/lib/supabase/database.types";
 import { dbError, fetchAll } from "@/lib/supabase/errors";
@@ -305,12 +306,22 @@ export const listRecentReviews = unstable_cache(
           .order("sort_order")
       : { data: [], error: null };
     if (photoError) throw dbError(photoError, "listRecentReviews photos");
+    const photoUrls = await signedReviewPhotoUrls(
+      (paths, expiresIn) =>
+        publicDb.storage
+          .from(REVIEW_PHOTO_BUCKET)
+          .createSignedUrls(paths, expiresIn),
+      photos.map((p) => p.storage_path),
+      (path) => photoUrl(path, REVIEW_PHOTO_BUCKET),
+    );
     return data.map((r): ReviewItem => ({
       photos: photos
         .filter((p) => p.review_id === r.id)
         .map((p) => ({
           id: p.id,
-          url: photoUrl(p.storage_path, "review-photos"),
+          url:
+            photoUrls.get(p.storage_path) ??
+            photoUrl(p.storage_path, REVIEW_PHOTO_BUCKET),
         })),
       id: r.id!,
       rating: r.rating!,
@@ -326,7 +337,7 @@ export const listRecentReviews = unstable_cache(
       },
     }));
   },
-  ["recent-reviews-v2"],
+  ["recent-reviews-v3"],
   { tags: ["reviews"], revalidate: HOUR },
 );
 

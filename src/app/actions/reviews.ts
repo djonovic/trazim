@@ -1,5 +1,6 @@
 "use server";
 
+import { REVIEW_PHOTO_BUCKET, REVIEW_PHOTO_LIMIT } from "@trazim/shared";
 import { updateTag } from "next/cache";
 import { z } from "zod";
 import { createClient } from "@/lib/supabase/server";
@@ -125,11 +126,11 @@ const photoSchema = z
       height: z.number().int().positive().nullable(),
     }),
   )
-  .max(4);
+  .max(REVIEW_PHOTO_LIMIT);
 
 /**
  * Registers photos the author uploaded to review-photos/{reviewId}/ (RLS:
- * only the review's author; at most 4 per review, enforced in the database).
+ * only the review's author; at most 5 per review, enforced in the database).
  */
 export async function addReviewPhotos(
   reviewId: string,
@@ -176,7 +177,7 @@ export async function deleteReviewPhoto(photoId: string): Promise<Result> {
     .select("storage_path")
     .maybeSingle();
   if (error || !data) return fail("generic");
-  await supabase.storage.from("review-photos").remove([data.storage_path]);
+  await supabase.storage.from(REVIEW_PHOTO_BUCKET).remove([data.storage_path]);
   updateTag("reviews");
   return { ok: true };
 }

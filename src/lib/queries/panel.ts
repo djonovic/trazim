@@ -1,4 +1,5 @@
 import "server-only";
+import { REVIEW_PHOTO_BUCKET, signedReviewPhotoUrls } from "@trazim/shared";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { photoUrl } from "@/lib/supabase/public";
 import { createClient } from "@/lib/supabase/server";
@@ -65,7 +66,8 @@ export async function getMyBusinesses(userId: string) {
  */
 export async function getOwnedBusiness(id: string, userId: string) {
   if (!/^[0-9a-f-]{36}$/.test(id)) return null;
-  const { data } = await createAdminClient()
+  const db = createAdminClient();
+  const { data } = await db
     .from("businesses")
     .select(
       `id, slug, name, description, phone, viber, whatsapp, email, website, instagram, address,
@@ -74,12 +76,19 @@ export async function getOwnedBusiness(id: string, userId: string) {
        business_hours(weekday, opens_at, closes_at),
        business_photos(id, storage_path, is_cover, sort_order),
        price_list_items(id, service_id, name, kind, price_from, price_to, unit, sort_order),
-       reviews(id, rating, body, status, created_at, edited_at, reply_body, profiles(full_name))`,
+       reviews(id, rating, body, status, created_at, edited_at, reply_body, profiles(full_name), review_photos(id, storage_path, sort_order))`,
     )
     .eq("id", id)
     .eq("owner_id", userId)
     .maybeSingle();
   if (!data) return null;
+  const reviewPhotos = data.reviews.flatMap((r) => r.review_photos);
+  const reviewPhotoUrls = await signedReviewPhotoUrls(
+    (paths, expiresIn) =>
+      db.storage.from(REVIEW_PHOTO_BUCKET).createSignedUrls(paths, expiresIn),
+    reviewPhotos.map((p) => p.storage_path),
+    (path) => photoUrl(path, REVIEW_PHOTO_BUCKET),
+  );
   return {
     ...data,
     business_photos: [...data.business_photos]
@@ -92,9 +101,19 @@ export async function getOwnedBusiness(id: string, userId: string) {
     price_list_items: [...data.price_list_items].sort(
       (a, b) => a.sort_order - b.sort_order,
     ),
-    reviews: [...data.reviews].sort((a, b) =>
-      b.created_at.localeCompare(a.created_at),
-    ),
+    reviews: [...data.reviews]
+      .sort((a, b) => b.created_at.localeCompare(a.created_at))
+      .map((r) => ({
+        ...r,
+        review_photos: [...r.review_photos]
+          .sort((a, b) => a.sort_order - b.sort_order)
+          .map((p) => ({
+            ...p,
+            url:
+              reviewPhotoUrls.get(p.storage_path) ??
+              photoUrl(p.storage_path, REVIEW_PHOTO_BUCKET),
+          })),
+      })),
   };
 }
 

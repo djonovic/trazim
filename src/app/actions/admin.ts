@@ -160,6 +160,48 @@ export async function moderateReview(
   return { ok: true };
 }
 
+/** Removes one photo from a review. The row goes first; the file follows. */
+export async function removeReviewPhoto(photoId: string): Promise<AdminResult> {
+  if (!z.uuid().safeParse(photoId).success) return fail("invalid");
+  const admin = await adminSession();
+  if (!admin) return fail("auth");
+
+  const { data: photo, error: readError } = await admin.supabase
+    .from("review_photos")
+    .select("id, storage_path, review_id")
+    .eq("id", photoId)
+    .maybeSingle();
+  if (readError || !photo) return fail("generic");
+
+  const { data: review } = await admin.supabase
+    .from("reviews")
+    .select("business_id")
+    .eq("id", photo.review_id)
+    .maybeSingle();
+
+  const { error } = await admin.supabase
+    .from("review_photos")
+    .delete()
+    .eq("id", photo.id);
+  if (error) {
+    console.error("removeReviewPhoto failed", error.message);
+    return fail("generic");
+  }
+  const { error: storageError } = await admin.supabase.storage
+    .from("review-photos")
+    .remove([photo.storage_path]);
+  if (storageError)
+    console.error("removeReviewPhoto storage", storageError.message);
+  await admin.log({
+    action: "review.photo_removed",
+    review_id: photo.review_id,
+    business_id: review?.business_id ?? null,
+    note: null,
+  });
+  refreshPublic();
+  return { ok: true };
+}
+
 export async function resolveReport(
   reportId: string,
   status: "resolved" | "dismissed",

@@ -1,4 +1,5 @@
 import "server-only";
+import { REVIEW_PHOTO_BUCKET, signedReviewPhotoUrls } from "@trazim/shared";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { dbError } from "@/lib/supabase/errors";
 import { photoUrl } from "@/lib/supabase/public";
@@ -151,10 +152,11 @@ export async function listAdminReviews(opts: {
   page?: number;
 }) {
   const page = Math.max(1, opts.page ?? 1);
-  let query = createAdminClient()
+  const db = createAdminClient();
+  let query = db
     .from("reviews")
     .select(
-      "id, rating, body, status, created_at, edited_at, reply_body, business:businesses(id, name, slug), author:profiles(full_name)",
+      "id, rating, body, status, created_at, edited_at, reply_body, business:businesses(id, name, slug), author:profiles(full_name), review_photos(id, storage_path, sort_order)",
       { count: "exact" },
     )
     .order("created_at", { ascending: false })
@@ -164,8 +166,25 @@ export async function listAdminReviews(opts: {
     query = query.in("status", ["hidden", "removed"]);
   const { data, error, count } = await query;
   if (error) throw dbError(error, "listAdminReviews");
+  const rows = data ?? [];
+  const photoUrls = await signedReviewPhotoUrls(
+    (paths, expiresIn) =>
+      db.storage.from(REVIEW_PHOTO_BUCKET).createSignedUrls(paths, expiresIn),
+    rows.flatMap((r) => r.review_photos.map((p) => p.storage_path)),
+    (path) => photoUrl(path, REVIEW_PHOTO_BUCKET),
+  );
   return {
-    rows: data,
+    rows: rows.map((r) => ({
+      ...r,
+      photos: [...r.review_photos]
+        .sort((a, b) => a.sort_order - b.sort_order)
+        .map((p) => ({
+          id: p.id,
+          url:
+            photoUrls.get(p.storage_path) ??
+            photoUrl(p.storage_path, REVIEW_PHOTO_BUCKET),
+        })),
+    })),
     total: count ?? 0,
     page,
     pages: Math.ceil((count ?? 0) / PAGE_SIZE),

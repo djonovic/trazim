@@ -32,6 +32,7 @@ import {
 } from "@/app/actions/business";
 import { respondToInquiry, revealInquiry } from "@/app/actions/inquiries";
 import { replyToReview } from "@/app/actions/reviews";
+import { ReviewPhotos } from "@/components/reviews/review-photos";
 import { Stars } from "@/components/business/review-list";
 import { MessengerField } from "@/components/panel/messenger-field";
 import { messengerFromStored } from "@/lib/business-input";
@@ -101,6 +102,7 @@ export type EditorBusiness = {
     createdAt: string;
     author: string;
     reply: string | null;
+    photos: { id: string; url: string }[];
   }[];
 };
 
@@ -1020,6 +1022,7 @@ function ReviewReply({
 }) {
   const t = useTranslations("Panel");
   const tr = useTranslations("Review");
+  const tp = useTranslations("Profile");
   const format = useFormatter();
   const router = useRouter();
   const [reply, setReply] = useState(review.reply ?? "");
@@ -1066,6 +1069,10 @@ function ReviewReply({
           {review.body}
         </p>
       )}
+      <ReviewPhotos
+        photos={review.photos}
+        alt={tp("customerPhoto", { name: review.author })}
+      />
       {saved && !editing ? (
         <div className="ml-4 space-y-2 rounded-xl bg-muted p-3 text-sm">
           <p className="font-semibold">{t("yourReply")}</p>

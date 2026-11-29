@@ -1,5 +1,6 @@
 "use client";
 
+import { X } from "lucide-react";
 import Image from "next/image";
 import { useState } from "react";
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
@@ -10,9 +11,14 @@ type Photo = { id: string; url: string };
 export function ReviewPhotos({
   photos,
   alt,
+  onRemove,
+  removeLabel,
 }: {
   photos: Photo[];
   alt: string;
+  /** Admin moderation. The thumbnail still opens the full photo. */
+  onRemove?: (id: string) => void;
+  removeLabel?: string;
 }) {
   const [open, setOpen] = useState<Photo | null>(null);
   if (!photos.length) return null;
@@ -20,7 +26,7 @@ export function ReviewPhotos({
     <>
       <ul className="flex flex-wrap gap-2">
         {photos.map((p, i) => (
-          <li key={p.id}>
+          <li key={p.id} className="relative">
             <button
               type="button"
               onClick={() => setOpen(p)}
@@ -35,6 +41,16 @@ export function ReviewPhotos({
                 className="object-cover"
               />
             </button>
+            {onRemove && (
+              <button
+                type="button"
+                aria-label={removeLabel ?? `${alt} ${i + 1}`}
+                onClick={() => onRemove(p.id)}
+                className="absolute -top-2 -right-2 rounded-full bg-foreground p-1 text-background"
+              >
+                <X className="size-3" />
+              </button>
+            )}
           </li>
         ))}
       </ul>

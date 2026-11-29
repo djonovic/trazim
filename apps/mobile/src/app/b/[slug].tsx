@@ -8,6 +8,7 @@ import { useAuth } from "@/auth";
 import { useNavTitle } from "@/chrome";
 import { getProfile, openConversation, type Profile } from "@/data";
 import { useI18n, reviewCount, type MessageKey } from "@/i18n";
+import { PhotoStrip } from "@/photo-strip";
 import { colors } from "@/theme";
 import {
   Badge,
@@ -285,20 +286,11 @@ export default function ProfileScreen() {
                     {review.createdAt}
                     {review.edited ? ` · ${t("edited")}` : ""}
                   </T>
-                  {review.photos.length ? (
-                    <ScrollView horizontal contentContainerStyle={{ gap: 8 }}>
-                      {review.photos.map((uri) => (
-                        <Image
-                          key={uri}
-                          source={{ uri }}
-                          style={{ width: 96, height: 96, borderRadius: 12 }}
-                          contentFit="cover"
-                          cachePolicy="memory-disk"
-                          recyclingKey={uri}
-                        />
-                      ))}
-                    </ScrollView>
-                  ) : null}
+                  <PhotoStrip
+                    uris={review.photos}
+                    label={(n) => t("photoOpen", { n })}
+                    closeLabel={t("closePhoto")}
+                  />
                   {review.reply ? (
                     <View
                       style={{

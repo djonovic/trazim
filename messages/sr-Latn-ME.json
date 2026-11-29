@@ -527,14 +527,15 @@
       "limit": "Previše recenzija za danas. Pokušaj sutra.",
       "name": "Unesi ime (najmanje 2 slova).",
       "generic": "Nešto nije u redu. Pokušaj ponovo.",
-      "photos": "Najviše 4 slike po recenziji.",
-      "photosFailed": "Recenzija je sačuvana, ali nije uspjelo otpremanje {failed} od {total} fotografija. Probajte JPG ili PNG."
+      "photos": "Najviše 5 slika po recenziji.",
+      "photoType": "Dodaj JPG, PNG, WEBP ili HEIC.",
+      "photosFailed": "Recenzija je sačuvana, ali nije uspjelo otpremanje {failed} od {total} fotografija. Probajte JPG, PNG ili WEBP."
     },
-    "photosLabel": "Fotografije (opciono, do 4)",
+    "photosLabel": "Fotografije (opciono, do 5)",
     "addPhotos": "Dodaj slike",
     "removePhoto": "Ukloni sliku",
     "uploading": "Šaljem slike {done}/{total}…",
-    "photosHint": "Slike urađenog posla najviše pomažu drugima."
+    "photosHint": "Slike urađenog posla najviše pomažu drugima. JPG, PNG, WEBP ili HEIC, do 5 MB."
   },
   "Report": {
     "button": "Prijavi",

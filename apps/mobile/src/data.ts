@@ -1,8 +1,11 @@
 import {
+  REVIEW_PHOTO_BUCKET,
+  REVIEW_PHOTO_LIMIT,
   cachedQuery,
   dropQuery,
   isOpenNow,
   photoUrl,
+  signedReviewPhotoUrls,
   tr,
   viewsBucket,
   type Hours,
@@ -573,6 +576,13 @@ async function listReviews(
         .order("sort_order")
     : { data: [], error: null };
   if (photos.error) throw new Error(photos.error.message);
+  const rows = photos.data ?? [];
+  const urls = await signedReviewPhotoUrls(
+    (paths, expiresIn) =>
+      db().storage.from(REVIEW_PHOTO_BUCKET).createSignedUrls(paths, expiresIn),
+    rows.map((p) => p.storage_path),
+    (path) => photoUrl(photoBase(), path, REVIEW_PHOTO_BUCKET),
+  );
   return data.flatMap((row) =>
     row.id
       ? [
@@ -586,10 +596,12 @@ async function listReviews(
               : "",
             edited: row.edited_at != null,
             reply: row.reply_body,
-            photos: (photos.data ?? [])
+            photos: rows
               .filter((p) => p.review_id === row.id)
-              .map((p) =>
-                photoUrl(photoBase(), p.storage_path, "review-photos"),
+              .map(
+                (p) =>
+                  urls.get(p.storage_path) ??
+                  photoUrl(photoBase(), p.storage_path, REVIEW_PHOTO_BUCKET),
               ),
           },
         ]
@@ -764,15 +776,34 @@ export async function ownReview(businessId: string, userId: string) {
     db().from("profiles").select("full_name").eq("id", userId).maybeSingle(),
     db()
       .from("reviews")
-      .select("id, rating, body")
+      .select("id, rating, body, review_photos(id, storage_path, sort_order)")
       .eq("business_id", businessId)
       .eq("user_id", userId)
       .maybeSingle(),
   ]);
+  const photoRows = review
+    ? [...review.review_photos].sort((a, b) => a.sort_order - b.sort_order)
+    : [];
+  const urls = await signedReviewPhotoUrls(
+    (paths, expiresIn) =>
+      db().storage.from(REVIEW_PHOTO_BUCKET).createSignedUrls(paths, expiresIn),
+    photoRows.map((p) => p.storage_path),
+    (path) => photoUrl(photoBase(), path, REVIEW_PHOTO_BUCKET),
+  );
   return {
     name: profile?.full_name ?? "",
     review: review
-      ? { id: review.id, rating: review.rating, body: review.body ?? "" }
+      ? {
+          id: review.id,
+          rating: review.rating,
+          body: review.body ?? "",
+          photos: photoRows.map((p) => ({
+            id: p.id,
+            url:
+              urls.get(p.storage_path) ??
+              photoUrl(photoBase(), p.storage_path, REVIEW_PHOTO_BUCKET),
+          })),
+        }
       : null,
   };
 }
@@ -823,7 +854,65 @@ export async function saveReview(input: {
       return { ok: false as const, error: "own" };
     return { ok: false as const, error: "generic" };
   }
-  return { ok: true as const };
+  return { ok: true as const, reviewId: result.data.id };
+}
+
+export async function uploadReviewPhotos(
+  reviewId: string,
+  files: { blob: Blob; width: number; height: number }[],
+) {
+  if (!files.length) return { saved: 0, failed: 0 };
+  const { count } = await db()
+    .from("review_photos")
+    .select("id", { count: "exact", head: true })
+    .eq("review_id", reviewId);
+  const room = Math.max(0, REVIEW_PHOTO_LIMIT - (count ?? 0));
+  const slice = files.slice(0, room);
+  const uploaded: { path: string; width: number; height: number }[] = [];
+  for (const file of slice) {
+    const path = `${reviewId}/${crypto.randomUUID()}.jpg`;
+    const { error } = await db()
+      .storage.from(REVIEW_PHOTO_BUCKET)
+      .upload(path, file.blob, {
+        contentType: "image/jpeg",
+        cacheControl: "31536000",
+      });
+    if (!error) uploaded.push({ path, width: file.width, height: file.height });
+  }
+  if (!uploaded.length) return { saved: 0, failed: files.length };
+  const { error } = await db()
+    .from("review_photos")
+    .insert(
+      uploaded.map((p, i) => ({
+        review_id: reviewId,
+        storage_path: p.path,
+        width: p.width,
+        height: p.height,
+        sort_order: (count ?? 0) + i,
+      })),
+    );
+  if (error) {
+    await db()
+      .storage.from(REVIEW_PHOTO_BUCKET)
+      .remove(uploaded.map((p) => p.path));
+    return { saved: 0, failed: files.length };
+  }
+  return {
+    saved: uploaded.length,
+    failed: files.length - uploaded.length,
+  };
+}
+
+export async function deleteReviewPhoto(photoId: string) {
+  const { data, error } = await db()
+    .from("review_photos")
+    .delete()
+    .eq("id", photoId)
+    .select("storage_path")
+    .maybeSingle();
+  if (error || !data) return false;
+  await db().storage.from(REVIEW_PHOTO_BUCKET).remove([data.storage_path]);
+  return true;
 }
 
 export async function removeReview(id: string, userId: string) {

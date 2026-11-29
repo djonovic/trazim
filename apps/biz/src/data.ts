@@ -1,10 +1,12 @@
 import {
+  REVIEW_PHOTO_BUCKET,
   cachedQuery,
   dropQuery,
   foldSearch,
   formatEur,
   normalizePhone,
   photoUrl,
+  signedReviewPhotoUrls,
   tr,
   writeQuery,
   type Json,
@@ -802,6 +804,7 @@ export type ReviewItem = {
   createdAt: string;
   author: string;
   reply: string | null;
+  photos: string[];
 };
 
 export function loadReviews(businessId: string, fresh = false) {
@@ -829,6 +832,22 @@ async function readReviews(businessId: string): Promise<ReviewItem[]> {
   const names = new Map(
     (pub.data ?? []).map((row) => [row.id, row.author_name]),
   );
+  const ids = (reviews.data ?? []).map((row) => row.id);
+  const photos = ids.length
+    ? await db()
+        .from("review_photos")
+        .select("review_id, storage_path, sort_order")
+        .in("review_id", ids)
+        .order("sort_order")
+    : { data: [], error: null };
+  if (photos.error) throw new Error(photos.error.message);
+  const photoRows = photos.data ?? [];
+  const urls = await signedReviewPhotoUrls(
+    (paths, expiresIn) =>
+      db().storage.from(REVIEW_PHOTO_BUCKET).createSignedUrls(paths, expiresIn),
+    photoRows.map((p) => p.storage_path),
+    (path) => photoUrl(appConfig().supabaseUrl, path, REVIEW_PHOTO_BUCKET),
+  );
   return (reviews.data ?? []).map((row) => ({
     id: row.id,
     rating: row.rating,
@@ -837,6 +856,17 @@ async function readReviews(businessId: string): Promise<ReviewItem[]> {
     createdAt: row.created_at,
     author: names.get(row.id) || "",
     reply: row.reply_body,
+    photos: photoRows
+      .filter((p) => p.review_id === row.id)
+      .map(
+        (p) =>
+          urls.get(p.storage_path) ??
+          photoUrl(
+            appConfig().supabaseUrl,
+            p.storage_path,
+            REVIEW_PHOTO_BUCKET,
+          ),
+      ),
   }));
 }
 
