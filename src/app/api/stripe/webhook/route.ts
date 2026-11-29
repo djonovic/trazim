@@ -2,7 +2,7 @@ import { revalidateTag } from "next/cache";
 import { NextResponse } from "next/server";
 import { planFromStripeEvent } from "@/lib/stripe/sponsorship-event";
 import { getStripe } from "@/lib/stripe/config";
-import { isTestWebhookSecret } from "@/lib/stripe/keys";
+import { isWebhookSecret } from "@/lib/stripe/keys";
 import { createAdminClient } from "@/lib/supabase/admin";
 
 const QUIET = new Set(["ignored", "unpaid", "failed"]);
@@ -11,7 +11,7 @@ const QUIET = new Set(["ignored", "unpaid", "failed"]);
 export async function POST(request: Request) {
   const stripe = getStripe();
   const secret = process.env.STRIPE_WEBHOOK_SECRET;
-  if (!stripe || !isTestWebhookSecret(secret)) {
+  if (!stripe || !isWebhookSecret(secret)) {
     return NextResponse.json({ error: "payments_off" }, { status: 503 });
   }
 
