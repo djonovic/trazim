@@ -4,3 +4,5 @@ supabase/.temp
 supabase/seed.sql
 apps/mobile/.expo
 apps/mobile/dist
+apps/biz/.expo
+apps/biz/dist

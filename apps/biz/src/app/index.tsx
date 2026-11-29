@@ -1,0 +1,220 @@
+import * as WebBrowser from "expo-web-browser";
+import { useRouter } from "expo-router";
+import { useEffect, useState } from "react";
+import { Pressable, View } from "react-native";
+import { SafeAreaView } from "react-native-safe-area-context";
+import { useRequireUser } from "@/auth";
+import { newBusinessPath } from "@/config";
+import {
+  loadBusinesses,
+  loadEmailPref,
+  saveEmailPref,
+  type BizCard,
+} from "@/data";
+import { useI18n } from "@/i18n";
+import { isConfigured } from "@/supabase";
+import { colors } from "@/theme";
+import {
+  Body,
+  Button,
+  Card,
+  Header,
+  Loading,
+  Notice,
+  Stars,
+  Stat,
+  T,
+} from "@/ui";
+
+export default function DashboardScreen() {
+  const auth = useRequireUser();
+  const { t, locale } = useI18n();
+  const router = useRouter();
+  const [rows, setRows] = useState<BizCard[] | null>(null);
+  const [emails, setEmails] = useState(true);
+  const [error, setError] = useState(false);
+  const [attempt, setAttempt] = useState(0);
+
+  useEffect(() => {
+    if (!auth.userId) return;
+    let active = true;
+    Promise.all([
+      loadBusinesses(auth.userId, locale),
+      loadEmailPref(auth.userId),
+    ])
+      .then(([list, pref]) => {
+        if (!active) return;
+        setEmails(pref);
+        setError(false);
+        if (list.length === 1) {
+          router.replace(`/b/${list[0].id}`);
+          return;
+        }
+        setRows(list);
+      })
+      .catch(() => {
+        if (active) setError(true);
+      });
+    return () => {
+      active = false;
+    };
+  }, [auth.userId, locale, router, attempt]);
+
+  if (!isConfigured) {
+    return (
+      <SafeAreaView style={{ flex: 1 }}>
+        <Header />
+        <View style={{ padding: 20 }}>
+          <Notice text={t("notConfigured")} />
+        </View>
+      </SafeAreaView>
+    );
+  }
+  if (!auth.ready || rows === null) {
+    return (
+      <SafeAreaView style={{ flex: 1 }}>
+        <Header account />
+        {error ? (
+          <View style={{ padding: 20, gap: 12 }}>
+            <Notice text={t("loadError")} />
+            <Button
+              label={t("retry")}
+              onPress={() => {
+                setError(false);
+                setAttempt((n) => n + 1);
+              }}
+            />
+          </View>
+        ) : (
+          <Loading />
+        )}
+      </SafeAreaView>
+    );
+  }
+
+  return (
+    <SafeAreaView style={{ flex: 1 }}>
+      <Header title={t("dashboardTitle")} account />
+      <Body>
+        <T weight="extra" style={{ fontSize: 28 }}>
+          {t("dashboardTitle")}
+        </T>
+        <EmailToggle
+          value={emails}
+          onChange={async (next) => {
+            const previous = emails;
+            setEmails(next);
+            const ok = await saveEmailPref(auth.userId!, next);
+            if (!ok) setEmails(previous);
+            return ok;
+          }}
+        />
+        {rows.length === 0 ? (
+          <Card>
+            <T style={{ color: colors.muted, lineHeight: 22 }}>{t("empty")}</T>
+            <Button
+              label={t("addOnWeb")}
+              onPress={() =>
+                WebBrowser.openBrowserAsync(newBusinessPath(locale))
+              }
+            />
+          </Card>
+        ) : (
+          <>
+            <T style={{ color: colors.muted }}>{t("pickBusiness")}</T>
+            {rows.map((row) => (
+              <Pressable
+                key={row.id}
+                onPress={() => router.push(`/b/${row.id}`)}
+                accessibilityRole="button"
+              >
+                <Card>
+                  <T weight="bold" style={{ fontSize: 18 }}>
+                    {row.name}
+                    {row.verified ? ` · ${t("verified")}` : ""}
+                  </T>
+                  <T style={{ color: colors.muted, fontSize: 13 }}>
+                    {row.cityName} · {statusLabel(t, row)}
+                  </T>
+                  <Stars value={row.rating} />
+                  <View style={{ flexDirection: "row", gap: 8 }}>
+                    <Stat label={t("statsViews")} value={row.views30} />
+                    <Stat label={t("statsContacts")} value={row.contacts30} />
+                  </View>
+                </Card>
+              </Pressable>
+            ))}
+          </>
+        )}
+      </Body>
+    </SafeAreaView>
+  );
+}
+
+export function EmailToggle({
+  value,
+  onChange,
+}: {
+  value: boolean;
+  onChange: (next: boolean) => Promise<boolean>;
+}) {
+  const { t } = useI18n();
+  const [error, setError] = useState(false);
+  const [pending, setPending] = useState(false);
+  return (
+    <Card>
+      <T weight="bold" style={{ fontSize: 18 }}>
+        {t("emailTitle")}
+      </T>
+      <T style={{ color: colors.muted, lineHeight: 20 }}>
+        {t("emailInquiriesHint")}
+      </T>
+      <Pressable
+        accessibilityRole="switch"
+        accessibilityState={{ checked: value, disabled: pending }}
+        onPress={() => {
+          setPending(true);
+          setError(false);
+          onChange(!value).then((ok) => {
+            setError(!ok);
+            setPending(false);
+          });
+        }}
+        style={{
+          alignSelf: "flex-start",
+          borderRadius: 999,
+          paddingHorizontal: 14,
+          paddingVertical: 8,
+          backgroundColor: value ? colors.primary : colors.chip,
+        }}
+      >
+        <T style={{ color: value ? colors.onPrimary : colors.primary }}>
+          {t("emailInquiries")}: {value ? t("emailOn") : t("emailOff")}
+        </T>
+      </Pressable>
+      {error ? <Notice text={t("saveError")} /> : null}
+    </Card>
+  );
+}
+
+export function statusLabel(
+  t: (
+    key:
+      | "statusActive"
+      | "statusPending"
+      | "statusRejected"
+      | "statusSuspended"
+      | "underReview",
+  ) => string,
+  row: { status: BizCard["status"]; underReview: boolean },
+) {
+  const base =
+    row.status === "active"
+      ? t("statusActive")
+      : row.status === "pending"
+        ? t("statusPending")
+        : row.status === "rejected"
+          ? t("statusRejected")
+          : t("statusSuspended");
+  return row.underReview ? `${base} · ${t("underReview")}` : base;
+}
