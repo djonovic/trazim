@@ -292,7 +292,7 @@ Sampled a public `/b/{slug}-{id}` page for **section structure only** (no review
 ### H. Pricing, Pro, Premium, dukati
 
 48. **Košnica Pro: paid subscription that puts the profile at the top of relevant search lists; monthly and discounted annual; auto-renew via App Store / Play; cancel in the store.** Business. Help, `/kako-funkcionise`, `/uslovi-naplate`, Biz 1.3.2–1.3.12, IAP list — **seen**. Public help does **not** publish a single RSD/EUR sticker price (price is shown at checkout). iOS IAP list (RS store, this date): Pro at 4.99 / 9.99 / 19.99 / 49.99 / 99.99 / 199.99 EUR — **seen** as SKU prices, **inferred** as a mix of monthly/annual and maybe scopes (not labelled on the listing).  
-    **Gap: missing** as a self-serve subscription. **Partial substitute:** admin-managed `sponsorships` with public prices on `/za-biznise` (`SPONSOR_PRICES`: home 99 EUR/month, other placements 49 EUR/month; year = 10 months) in `src/lib/site.ts`, `src/components/common/sponsor-pricing.tsx`, `src/app/[locale]/admin/sponzorstva/`.
+    **Gap: missing** as a self-serve subscription. **Partial substitute:** admin-managed `sponsorships` with public prices on `/za-biznise` (`SPONSOR_PRICES`: home 19 EUR/month, other placements 9 EUR/month; year = 10 months) in `src/lib/site.ts`, `src/components/common/sponsor-pricing.tsx`, `src/app/[locale]/admin/sponzorstva/`.
 
 49. **Pro perk: see new inquiries 15 minutes earlier than others.** Business. Biz 1.3.12 notes — **seen**.  
     **Gap: missing**.
