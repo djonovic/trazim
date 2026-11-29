@@ -1,9 +1,9 @@
 import { Image } from "expo-image";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { useCallback, useEffect, useState } from "react";
-import { ScrollView, View } from "react-native";
-import { SafeAreaView } from "react-native-safe-area-context";
+import { RefreshControl, ScrollView, View } from "react-native";
 import { formatEur } from "@trazim/shared";
+import { useNavTitle } from "@/chrome";
 import { getProfile, type Profile } from "@/data";
 import { useI18n, reviewCount, type MessageKey } from "@/i18n";
 import { colors } from "@/theme";
@@ -11,7 +11,7 @@ import {
   Badge,
   Button,
   ContactActions,
-  Header,
+  CardSkeleton,
   Notice,
   Stars,
   T,
@@ -27,29 +27,35 @@ export default function ProfileScreen() {
   const [missing, setMissing] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  const load = useCallback(async () => {
-    if (!slug) return;
-    try {
-      const next = await getProfile(slug, locale);
-      setProfile(next);
-      setMissing(!next);
-      setError(null);
-    } catch {
-      setError(t("loadError"));
-    }
-  }, [slug, locale, t]);
+  const load = useCallback(
+    async (fresh = false) => {
+      if (!slug) return;
+      try {
+        const next = await getProfile(slug, locale, fresh);
+        setProfile(next);
+        setMissing(!next);
+        setError(null);
+      } catch {
+        setError(t("loadError"));
+      }
+    },
+    [slug, locale, t],
+  );
 
   useEffect(() => {
     load();
   }, [load]);
 
   const reply = responseKey(profile?.responseTime ?? null);
+  useNavTitle(profile?.name);
 
   return (
-    <SafeAreaView style={{ flex: 1 }}>
-      <Header back title={profile?.name} />
+    <View style={{ flex: 1 }}>
       <ScrollView
         contentContainerStyle={{ padding: 16, paddingBottom: 28, gap: 18 }}
+        refreshControl={
+          <RefreshControl refreshing={false} onRefresh={() => load(true)} />
+        }
       >
         {error ? (
           <View style={{ gap: 8 }}>
@@ -58,6 +64,7 @@ export default function ProfileScreen() {
           </View>
         ) : null}
         {missing ? <T>{t("emptyResults")}</T> : null}
+        {!profile && !missing && !error ? <CardSkeleton rows={3} /> : null}
         {profile ? (
           <>
             <ScrollView
@@ -77,6 +84,9 @@ export default function ProfileScreen() {
                       backgroundColor: colors.chip,
                     }}
                     contentFit="cover"
+                    cachePolicy="memory-disk"
+                    recyclingKey={uri}
+                    transition={120}
                   />
                 ))
               ) : (
@@ -252,6 +262,8 @@ export default function ProfileScreen() {
                           source={{ uri }}
                           style={{ width: 96, height: 96, borderRadius: 12 }}
                           contentFit="cover"
+                          cachePolicy="memory-disk"
+                          recyclingKey={uri}
                         />
                       ))}
                     </ScrollView>
@@ -290,7 +302,7 @@ export default function ProfileScreen() {
           </>
         ) : null}
       </ScrollView>
-    </SafeAreaView>
+    </View>
   );
 }
 

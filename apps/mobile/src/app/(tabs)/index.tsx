@@ -1,9 +1,9 @@
 import { useRouter } from "expo-router";
-import { useEffect, useState } from "react";
-import { Pressable, ScrollView, View } from "react-native";
-import { SafeAreaView } from "react-native-safe-area-context";
+import { useCallback, useEffect, useState } from "react";
+import { Pressable, RefreshControl, ScrollView, View } from "react-native";
 import {
   popularPicks,
+  refreshTaxonomy,
   searchCities,
   searchServices,
   type PickItem,
@@ -11,7 +11,7 @@ import {
 import { useI18n } from "@/i18n";
 import { isConfigured } from "@/supabase";
 import { colors } from "@/theme";
-import { Button, Field, Header, Notice, T } from "@/ui";
+import { Button, Field, Notice, Skeleton, T } from "@/ui";
 
 export default function HomeScreen() {
   const { t, locale } = useI18n();
@@ -30,12 +30,37 @@ export default function HomeScreen() {
     cities: [],
   });
   const [error, setError] = useState<string | null>(null);
+  const [picksReady, setPicksReady] = useState(false);
+  const [refreshing, setRefreshing] = useState(false);
 
   useEffect(() => {
     if (!isConfigured) return;
+    let active = true;
     popularPicks(locale)
+      .then((next) => {
+        if (active) setPopular(next);
+      })
+      .catch(() => {
+        if (active) setError(t("loadError"));
+      })
+      .finally(() => {
+        if (active) setPicksReady(true);
+      });
+    return () => {
+      active = false;
+    };
+  }, [locale, t]);
+
+  const reload = useCallback(() => {
+    setRefreshing(true);
+    refreshTaxonomy()
+      .then(() => popularPicks(locale))
       .then(setPopular)
-      .catch(() => setError(t("loadError")));
+      .catch(() => setError(t("loadError")))
+      .finally(() => {
+        setPicksReady(true);
+        setRefreshing(false);
+      });
   }, [locale, t]);
 
   useEffect(() => {
@@ -52,23 +77,22 @@ export default function HomeScreen() {
 
   if (!isConfigured) {
     return (
-      <SafeAreaView style={{ flex: 1 }}>
-        <Header />
-        <View style={{ padding: 20 }}>
-          <Notice text={t("notConfigured")} />
-        </View>
-      </SafeAreaView>
+      <View style={{ flex: 1, padding: 20 }}>
+        <Notice text={t("notConfigured")} />
+      </View>
     );
   }
 
   const suggestions = active ? items : [];
 
   return (
-    <SafeAreaView style={{ flex: 1 }}>
-      <Header />
+    <View style={{ flex: 1 }}>
       <ScrollView
         keyboardShouldPersistTaps="handled"
-        contentContainerStyle={{ padding: 20, gap: 16 }}
+        refreshControl={
+          <RefreshControl refreshing={refreshing} onRefresh={reload} />
+        }
+        contentContainerStyle={{ padding: 20, gap: 16, paddingBottom: 28 }}
       >
         <View style={{ gap: 8 }}>
           <T weight="extra" style={{ fontSize: 34, lineHeight: 40 }}>
@@ -155,25 +179,38 @@ export default function HomeScreen() {
             }}
           />
         </View>
-        <ChipRow
-          title={t("popularServices")}
-          items={popular.services}
-          onPick={(item) => {
-            setService(item);
-            setServiceQuery(item.label);
-          }}
-        />
-        <ChipRow
-          title={t("popularCities")}
-          items={popular.cities}
-          onPick={(item) => {
-            setCity(item);
-            setCityQuery(item.label);
-          }}
-        />
+        {picksReady ? (
+          <>
+            <ChipRow
+              title={t("popularServices")}
+              items={popular.services}
+              onPick={(item) => {
+                setService(item);
+                setServiceQuery(item.label);
+              }}
+            />
+            <ChipRow
+              title={t("popularCities")}
+              items={popular.cities}
+              onPick={(item) => {
+                setCity(item);
+                setCityQuery(item.label);
+              }}
+            />
+          </>
+        ) : (
+          <View style={{ gap: 10 }}>
+            <Skeleton height={16} width="46%" />
+            <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>
+              <Skeleton height={36} width={120} radius={999} />
+              <Skeleton height={36} width={96} radius={999} />
+              <Skeleton height={36} width={140} radius={999} />
+            </View>
+          </View>
+        )}
         {error ? <Notice text={error} /> : null}
       </ScrollView>
-    </SafeAreaView>
+    </View>
   );
 }
 

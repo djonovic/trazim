@@ -184,6 +184,9 @@ const me = {
   chooseService: "Izaberi uslugu",
   chooseCity: "Izaberi grad",
   anonymous: "Korisnik",
+  tabHome: "Početna",
+  tabInquiries: "Upiti",
+  tabAccount: "Nalog",
 };
 
 type Message = typeof me;
@@ -361,6 +364,9 @@ const en: Message = {
   chooseService: "Choose a service",
   chooseCity: "Choose a town",
   anonymous: "User",
+  tabHome: "Home",
+  tabInquiries: "Inquiries",
+  tabAccount: "Account",
 };
 
 const ru: Message = {
@@ -537,6 +543,9 @@ const ru: Message = {
   chooseService: "Выберите услугу",
   chooseCity: "Выберите город",
   anonymous: "Пользователь",
+  tabHome: "Главная",
+  tabInquiries: "Запросы",
+  tabAccount: "Аккаунт",
 };
 
 const all: Record<Locale, Message> = { "sr-Latn-ME": me, en, ru };

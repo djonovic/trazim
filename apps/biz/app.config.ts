@@ -1,6 +1,10 @@
 import { existsSync, readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import type { ExpoConfig } from "expo/config";
+import {
+  brand,
+  resolveSupabasePublicConfig,
+} from "../../packages/shared/public-config.cjs";
 
 function loadEnv(file: string) {
   if (!existsSync(file)) return;
@@ -26,14 +30,12 @@ loadEnv(resolve(__dirname, "../../.env"));
 loadEnv(resolve(__dirname, "../../.env.local"));
 loadEnv(resolve(__dirname, ".env"));
 
-const supabaseUrl =
-  process.env.EXPO_PUBLIC_SUPABASE_URL ||
-  process.env.NEXT_PUBLIC_SUPABASE_URL ||
-  "";
-const supabaseAnonKey =
-  process.env.EXPO_PUBLIC_SUPABASE_ANON_KEY ||
-  process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY ||
-  "";
+const { supabaseUrl, supabaseAnonKey } = resolveSupabasePublicConfig({
+  expoUrl: process.env.EXPO_PUBLIC_SUPABASE_URL,
+  expoKey: process.env.EXPO_PUBLIC_SUPABASE_ANON_KEY,
+  nextUrl: process.env.NEXT_PUBLIC_SUPABASE_URL,
+  nextKey: process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY,
+});
 const siteUrl =
   process.env.EXPO_PUBLIC_SITE_URL ||
   process.env.NEXT_PUBLIC_SITE_URL ||
@@ -55,7 +57,7 @@ const config: ExpoConfig = {
   android: {
     package: "me.trazim.biz",
     adaptiveIcon: {
-      backgroundColor: "#243b86",
+      backgroundColor: brand.primaryDark,
       foregroundImage: "./assets/images/android-icon-foreground.png",
       monochromeImage: "./assets/images/android-icon-monochrome.png",
     },
@@ -69,9 +71,9 @@ const config: ExpoConfig = {
     [
       "expo-splash-screen",
       {
-        backgroundColor: "#243b86",
+        backgroundColor: brand.primaryDark,
         image: "./assets/images/splash-icon.png",
-        imageWidth: 120,
+        imageWidth: 260,
       },
     ],
     [

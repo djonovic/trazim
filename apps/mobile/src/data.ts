@@ -1,4 +1,6 @@
 import {
+  cachedQuery,
+  dropQuery,
   isOpenNow,
   photoUrl,
   tr,
@@ -59,6 +61,14 @@ type Taxonomy = { services: ServiceRow[]; cities: CityRow[] };
 
 let taxonomyPromise: Promise<Taxonomy> | null = null;
 
+export function refreshTaxonomy() {
+  taxonomyPromise = null;
+  dropQuery("svc:");
+  dropQuery("cityq:");
+  dropQuery("results:");
+  return loadTaxonomy();
+}
+
 export function loadTaxonomy() {
   taxonomyPromise ??= (async () => {
     const [services, cities] = await Promise.all([
@@ -99,8 +109,14 @@ export async function popularPicks(locale: Locale) {
   };
 }
 
-export async function searchServices(query: string, locale: Locale) {
+export function searchServices(query: string, locale: Locale) {
   const q = query.trim();
+  return cachedQuery(`svc:${locale}:${q}`, 20_000, () =>
+    readServices(q, locale),
+  );
+}
+
+async function readServices(q: string, locale: Locale) {
   if (!q) return popularPicks(locale).then((p) => p.services);
   const { data, error } = await db().rpc("search_services", {
     q,
@@ -110,8 +126,14 @@ export async function searchServices(query: string, locale: Locale) {
   return data.map((row) => ({ id: row.id, label: tr(row, "name", locale) }));
 }
 
-export async function searchCities(query: string, locale: Locale) {
+export function searchCities(query: string, locale: Locale) {
   const q = query.trim();
+  return cachedQuery(`cityq:${locale}:${q}`, 20_000, () =>
+    readCities(q, locale),
+  );
+}
+
+async function readCities(q: string, locale: Locale) {
   if (!q) return popularPicks(locale).then((p) => p.cities);
   const { data, error } = await db().rpc("search_cities", {
     q,
@@ -283,11 +305,21 @@ type Sponsor = {
   position: number | null;
 };
 
-export async function listResults(
+export function listResults(
   serviceId: number,
   cityId: number,
   locale: Locale,
+  fresh = false,
 ) {
+  return cachedQuery(
+    `results:${serviceId}:${cityId}:${locale}`,
+    45_000,
+    () => readResults(serviceId, cityId, locale),
+    { fresh },
+  );
+}
+
+async function readResults(serviceId: number, cityId: number, locale: Locale) {
   const { services, cities } = await loadTaxonomy();
   const city = cities.find((c) => c.id === cityId);
   if (!city)
@@ -407,7 +439,16 @@ export type ReviewItem = {
   photos: string[];
 };
 
-export async function getProfile(slug: string, locale: Locale) {
+export function getProfile(slug: string, locale: Locale, fresh = false) {
+  return cachedQuery(
+    `profile:${slug}:${locale}`,
+    60_000,
+    () => readProfile(slug, locale),
+    { fresh },
+  );
+}
+
+async function readProfile(slug: string, locale: Locale) {
   const { data, error } = await db()
     .from("businesses")
     .select(
@@ -615,7 +656,9 @@ export async function closeInquiry(id: string, userId: string) {
     )
     .eq("id", id)
     .eq("user_id", userId);
-  return !error && (count ?? 0) > 0;
+  const ok = !error && (count ?? 0) > 0;
+  if (ok) dropQuery(`inquiries:${userId}`);
+  return ok;
 }
 
 export type MyInquiry = {
@@ -636,7 +679,16 @@ export type MyInquiry = {
   }[];
 };
 
-export async function listMyInquiries(
+export function listMyInquiries(userId: string, locale: Locale, fresh = false) {
+  return cachedQuery(
+    `inquiries:${userId}:${locale}`,
+    20_000,
+    () => readMyInquiries(userId, locale),
+    { fresh },
+  );
+}
+
+async function readMyInquiries(
   userId: string,
   locale: Locale,
 ): Promise<MyInquiry[]> {

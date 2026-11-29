@@ -2,7 +2,6 @@ import * as WebBrowser from "expo-web-browser";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { useEffect, useState } from "react";
 import { Pressable, View } from "react-native";
-import { SafeAreaView } from "react-native-safe-area-context";
 import { useRequireUser } from "@/auth";
 import { sitePath } from "@/config";
 import {
@@ -11,10 +10,11 @@ import {
   saveEmailPref,
   type BizCard,
 } from "@/data";
+import { useNavTitle } from "@/chrome";
 import { useI18n, type MessageKey } from "@/i18n";
 import { colors } from "@/theme";
-import { Body, Card, Header, Loading, Notice, Stars, Stat, T } from "@/ui";
-import { EmailToggle, statusLabel } from "../../index";
+import { Body, Card, Loading, Notice, Stars, Stat, T } from "@/ui";
+import { EmailToggle, statusLabel } from "../../(tabs)";
 
 const LINKS: { href: string; key: MessageKey }[] = [
   { href: "inquiries", key: "inquiries" },
@@ -29,6 +29,7 @@ export default function BusinessScreen() {
   const { t, locale } = useI18n();
   const router = useRouter();
   const [row, setRow] = useState<BizCard | null | undefined>(undefined);
+  useNavTitle(row?.name ?? t("dashboardTitle"));
   const [emails, setEmails] = useState(true);
   const [error, setError] = useState(false);
 
@@ -53,8 +54,7 @@ export default function BusinessScreen() {
   }, [auth.userId, id, locale]);
 
   return (
-    <SafeAreaView style={{ flex: 1 }}>
-      <Header title={row?.name ?? t("dashboardTitle")} back account />
+    <View style={{ flex: 1 }}>
       {!auth.ready || row === undefined ? (
         error ? (
           <View style={{ padding: 20 }}>
@@ -116,6 +116,6 @@ export default function BusinessScreen() {
           </Pressable>
         </Body>
       )}
-    </SafeAreaView>
+    </View>
   );
 }

@@ -1,3 +1,4 @@
+import { resolveSupabasePublicConfig } from "@trazim/shared";
 import Constants from "expo-constants";
 
 type Extra = {
@@ -8,9 +9,13 @@ type Extra = {
 
 export function appConfig(): Extra {
   const extra = (Constants.expoConfig?.extra ?? {}) as Partial<Extra>;
+  const resolved = resolveSupabasePublicConfig({
+    expoUrl: extra.supabaseUrl,
+    expoKey: extra.supabaseAnonKey,
+  });
   return {
-    supabaseUrl: extra.supabaseUrl ?? "",
-    supabaseAnonKey: extra.supabaseAnonKey ?? "",
+    supabaseUrl: resolved.supabaseUrl,
+    supabaseAnonKey: resolved.supabaseAnonKey,
     siteUrl: extra.siteUrl || "https://trazim.me",
   };
 }

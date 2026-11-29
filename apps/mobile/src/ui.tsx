@@ -1,8 +1,9 @@
 import { Image } from "expo-image";
 import { Link, useRouter } from "expo-router";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   ActivityIndicator,
+  Animated,
   Linking,
   Pressable,
   Text,
@@ -14,6 +15,7 @@ import {
 import { LOCALES, type Locale } from "@trazim/shared";
 import { useAuth } from "@/auth";
 import { revealContact, type Channels } from "@/data";
+import { haptic } from "@/haptics";
 import { useI18n, type MessageKey } from "@/i18n";
 import { supabase } from "@/supabase";
 import { colors, font } from "@/theme";
@@ -131,7 +133,10 @@ export function Button({
   const primary = tone === "primary";
   return (
     <Pressable
-      onPress={onPress}
+      onPress={() => {
+        if (primary) haptic("tap");
+        onPress();
+      }}
       disabled={disabled || pending}
       accessibilityRole="button"
       style={{
@@ -233,6 +238,77 @@ export function Badge({
   );
 }
 
+export function Skeleton({
+  height,
+  width = "100%",
+  radius = 12,
+}: {
+  height: number;
+  width?: number | `${number}%`;
+  radius?: number;
+}) {
+  const opacity = useRef(new Animated.Value(0.45)).current;
+  useEffect(() => {
+    const loop = Animated.loop(
+      Animated.sequence([
+        Animated.timing(opacity, {
+          toValue: 1,
+          duration: 750,
+          useNativeDriver: true,
+        }),
+        Animated.timing(opacity, {
+          toValue: 0.45,
+          duration: 750,
+          useNativeDriver: true,
+        }),
+      ]),
+    );
+    loop.start();
+    return () => loop.stop();
+  }, [opacity]);
+  return (
+    <Animated.View
+      accessibilityElementsHidden
+      importantForAccessibility="no-hide-descendants"
+      style={{
+        height,
+        width,
+        borderRadius: radius,
+        backgroundColor: colors.line,
+        opacity,
+      }}
+    />
+  );
+}
+
+export function CardSkeleton({ rows = 4 }: { rows?: number }) {
+  return (
+    <View style={{ gap: 12 }}>
+      {Array.from({ length: rows }, (_, index) => (
+        <View
+          key={index}
+          style={{
+            flexDirection: "row",
+            gap: 12,
+            padding: 12,
+            borderRadius: 18,
+            backgroundColor: colors.card,
+            borderWidth: 1,
+            borderColor: colors.line,
+          }}
+        >
+          <Skeleton width={72} height={72} radius={14} />
+          <View style={{ flex: 1, gap: 8, justifyContent: "center" }}>
+            <Skeleton height={16} width="70%" />
+            <Skeleton height={12} width="42%" />
+            <Skeleton height={12} width="88%" />
+          </View>
+        </View>
+      ))}
+    </View>
+  );
+}
+
 export function Notice({
   text,
   tone = "danger",
@@ -279,6 +355,9 @@ export function Cover({ uri, letter }: { uri: string | null; letter: string }) {
         backgroundColor: colors.chip,
       }}
       contentFit="cover"
+      cachePolicy="memory-disk"
+      recyclingKey={uri}
+      transition={120}
     />
   );
 }

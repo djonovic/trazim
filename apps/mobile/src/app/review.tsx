@@ -2,12 +2,12 @@ import AsyncStorage from "@react-native-async-storage/async-storage";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { useEffect, useState } from "react";
 import { Pressable, ScrollView, View } from "react-native";
-import { SafeAreaView } from "react-native-safe-area-context";
 import { useAuth } from "@/auth";
 import { ownReview, removeReview, saveReview } from "@/data";
+import { useNavTitle } from "@/chrome";
 import { useI18n, type MessageKey } from "@/i18n";
 import { colors } from "@/theme";
-import { Button, Field, Header, Notice, T } from "@/ui";
+import { Button, Field, Notice, T } from "@/ui";
 
 const NEXT_KEY = "trazim.auth.next";
 const RATES: MessageKey[] = ["rate1", "rate2", "rate3", "rate4", "rate5"];
@@ -23,6 +23,7 @@ export default function ReviewScreen() {
   }>();
   const businessId = params.businessId ?? "";
   const { t } = useI18n();
+  useNavTitle(t("writeReview"));
   const { userId, ready } = useAuth();
   const router = useRouter();
   const [rating, setRating] = useState(0);
@@ -102,8 +103,7 @@ export default function ReviewScreen() {
   }
 
   return (
-    <SafeAreaView style={{ flex: 1 }}>
-      <Header back title={t("writeReview")} />
+    <View style={{ flex: 1 }}>
       <ScrollView
         keyboardShouldPersistTaps="handled"
         contentContainerStyle={{ padding: 16, gap: 14 }}
@@ -207,6 +207,6 @@ export default function ReviewScreen() {
           </>
         ) : null}
       </ScrollView>
-    </SafeAreaView>
+    </View>
   );
 }

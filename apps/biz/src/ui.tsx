@@ -1,8 +1,10 @@
 import { useRouter } from "expo-router";
-import { type ReactNode } from "react";
+import { useEffect, useRef, type ReactNode } from "react";
 import {
   ActivityIndicator,
+  Animated,
   Pressable,
+  RefreshControl,
   ScrollView,
   Text,
   TextInput,
@@ -11,6 +13,7 @@ import {
   type TextProps,
 } from "react-native";
 import { LOCALES, type Locale } from "@trazim/shared";
+import { haptic } from "@/haptics";
 import { useI18n, type MessageKey } from "@/i18n";
 import { supabase } from "@/supabase";
 import { colors, font } from "@/theme";
@@ -137,7 +140,10 @@ export function Button({
   const primary = tone === "primary";
   return (
     <Pressable
-      onPress={onPress}
+      onPress={() => {
+        if (primary) haptic("tap");
+        onPress();
+      }}
       disabled={disabled || pending}
       accessibilityRole="button"
       style={{
@@ -287,21 +293,108 @@ export function Chip({
   );
 }
 
-export function Body({ children }: { children: ReactNode }) {
+export function Body({
+  children,
+  refreshing,
+  onRefresh,
+}: {
+  children: ReactNode;
+  refreshing?: boolean;
+  onRefresh?: () => void;
+}) {
   return (
     <ScrollView
       contentContainerStyle={{ padding: 16, gap: 14, paddingBottom: 32 }}
       keyboardShouldPersistTaps="handled"
+      refreshControl={
+        onRefresh ? (
+          <RefreshControl
+            refreshing={Boolean(refreshing)}
+            onRefresh={onRefresh}
+          />
+        ) : undefined
+      }
     >
       {children}
     </ScrollView>
   );
 }
 
+export function Skeleton({
+  height,
+  width = "100%",
+  radius = 12,
+}: {
+  height: number;
+  width?: number | `${number}%`;
+  radius?: number;
+}) {
+  const opacity = useRef(new Animated.Value(0.45)).current;
+  useEffect(() => {
+    const loop = Animated.loop(
+      Animated.sequence([
+        Animated.timing(opacity, {
+          toValue: 1,
+          duration: 750,
+          useNativeDriver: true,
+        }),
+        Animated.timing(opacity, {
+          toValue: 0.45,
+          duration: 750,
+          useNativeDriver: true,
+        }),
+      ]),
+    );
+    loop.start();
+    return () => loop.stop();
+  }, [opacity]);
+  return (
+    <Animated.View
+      accessibilityElementsHidden
+      importantForAccessibility="no-hide-descendants"
+      style={{
+        height,
+        width,
+        borderRadius: radius,
+        backgroundColor: colors.line,
+        opacity,
+      }}
+    />
+  );
+}
+
+export function CardSkeleton({ rows = 4 }: { rows?: number }) {
+  return (
+    <View style={{ gap: 12 }}>
+      {Array.from({ length: rows }, (_, index) => (
+        <View
+          key={index}
+          style={{
+            flexDirection: "row",
+            gap: 12,
+            padding: 12,
+            borderRadius: 18,
+            backgroundColor: colors.card,
+            borderWidth: 1,
+            borderColor: colors.line,
+          }}
+        >
+          <Skeleton width={72} height={72} radius={14} />
+          <View style={{ flex: 1, gap: 8, justifyContent: "center" }}>
+            <Skeleton height={16} width="70%" />
+            <Skeleton height={12} width="42%" />
+            <Skeleton height={12} width="88%" />
+          </View>
+        </View>
+      ))}
+    </View>
+  );
+}
+
 export function Loading() {
   return (
-    <View style={{ flex: 1, alignItems: "center", justifyContent: "center" }}>
-      <ActivityIndicator color={colors.primary} />
+    <View style={{ flex: 1, padding: 16 }}>
+      <CardSkeleton />
     </View>
   );
 }

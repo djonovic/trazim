@@ -190,6 +190,8 @@ const me = {
   errViber: "Unesi ispravan broj za Viber ili izaberi „Ne koristim“.",
   errWhatsapp: "Unesi ispravan broj za WhatsApp ili izaberi „Ne koristim“.",
   notFound: "Biznis nije pronađen ili nemaš pristup.",
+  tabBusinesses: "Biznisi",
+  tabAccount: "Nalog",
 };
 
 const en: Message = {
@@ -375,6 +377,8 @@ const en: Message = {
   errViber: "Enter a valid Viber number or choose “I don't use it”.",
   errWhatsapp: "Enter a valid WhatsApp number or choose “I don't use it”.",
   notFound: "Business not found, or you don't have access.",
+  tabBusinesses: "Businesses",
+  tabAccount: "Account",
 };
 
 const ru: Message = {
@@ -558,6 +562,8 @@ const ru: Message = {
   errViber: "Введите номер Viber или выберите «Не пользуюсь».",
   errWhatsapp: "Введите номер WhatsApp или выберите «Не пользуюсь».",
   notFound: "Бизнес не найден или у вас нет доступа.",
+  tabBusinesses: "Бизнесы",
+  tabAccount: "Аккаунт",
 };
 
 type Message = typeof me;
