@@ -41,6 +41,10 @@ yarn-error.log*
 *.tsbuildinfo
 next-env.d.ts
 
+# Expo
+.expo
+apps/mobile/dist
+
 # E2E screenshots
 /tests/e2e/screenshots/
 
