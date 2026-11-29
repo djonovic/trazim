@@ -77,6 +77,9 @@ export async function SiteFooter() {
           <Link href="/kolacici" className="hover:text-foreground">
             {t("cookies")}
           </Link>
+          <Link href="/uslovi-placanja" className="hover:text-foreground">
+            {t("paymentTerms")}
+          </Link>
         </div>
       </div>
     </footer>

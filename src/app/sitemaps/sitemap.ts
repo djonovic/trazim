@@ -118,7 +118,12 @@ export default async function sitemap(props: {
         "/kontakt",
         // Legal drafts stay noindex until a lawyer has reviewed them.
         ...(SITE.legalReviewed
-          ? (["/uslovi", "/privatnost", "/kolacici"] as const)
+          ? ([
+              "/uslovi",
+              "/privatnost",
+              "/kolacici",
+              "/uslovi-placanja",
+            ] as const)
           : []),
       ];
       return pages.flatMap((href) => localized(href));

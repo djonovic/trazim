@@ -74,6 +74,11 @@ export const routing = defineRouting({
     "/o-nama": { "sr-Latn-ME": "/o-nama", en: "/about", ru: "/o-nas" },
     "/kontakt": { "sr-Latn-ME": "/kontakt", en: "/contact", ru: "/kontakty" },
     "/uslovi": { "sr-Latn-ME": "/uslovi", en: "/terms", ru: "/usloviya" },
+    "/uslovi-placanja": {
+      "sr-Latn-ME": "/uslovi-placanja",
+      en: "/payment-terms",
+      ru: "/usloviya-oplaty",
+    },
     "/privatnost": {
       "sr-Latn-ME": "/privatnost",
       en: "/privacy",

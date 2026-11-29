@@ -74,8 +74,8 @@ export default async function AdminSponsorships({
       <header>
         <h1 className="text-3xl font-extrabold tracking-tight">Sponzorstva</h1>
         <p className="text-muted-foreground">
-          Ručni unos dok nema online plaćanja. Prikazuje se kao „Sponzorisano”
-          na vrhu liste.
+          Ručni unos (uplata na račun) i dalje važi pored online plaćanja.
+          Prikazuje se kao „Sponzorisano” na vrhu liste.
         </p>
       </header>
       {orderable.length > 0 && (

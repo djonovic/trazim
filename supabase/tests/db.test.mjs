@@ -647,6 +647,54 @@ check(
     ),
   ),
 );
+const checkoutRef = "cs_test_webhookonce";
+await as("authenticated", admin, () =>
+  db.query(
+    `insert into sponsorships (business_id, scope, ends_at, payment_ref) values ($1, 'home', now() + interval '30 days', $2)`,
+    [biz, checkoutRef],
+  ),
+);
+check(
+  "one checkout session activates one sponsorship",
+  await fails(
+    as("authenticated", admin, () =>
+      db.query(
+        `insert into sponsorships (business_id, scope, ends_at, payment_ref) values ($1, 'home', now() + interval '60 days', $2)`,
+        [biz, checkoutRef],
+      ),
+    ),
+  ),
+);
+check(
+  "manual payment notes can repeat",
+  !(await fails(
+    as("authenticated", admin, () =>
+      db.query(
+        `insert into sponsorships (business_id, scope, city_id, ends_at, payment_ref) values ($1, 'city', $2, now() + interval '10 days', 'uplata')`,
+        [biz, pg],
+      ),
+    ),
+  )) &&
+    !(await fails(
+      as("authenticated", admin, () =>
+        db.query(
+          `insert into sponsorships (business_id, scope, city_id, ends_at, payment_ref) values ($1, 'city', $2, now() + interval '20 days', 'uplata')`,
+          [biz, pg],
+        ),
+      ),
+    )),
+);
+check(
+  "owner still can't insert a paid sponsorship",
+  await fails(
+    as("authenticated", owner, () =>
+      db.query(
+        `insert into sponsorships (business_id, scope, ends_at, payment_ref) values ($1, 'home', now() + interval '1 day', 'cs_test_owner')`,
+        [biz],
+      ),
+    ),
+  ),
+);
 
 // --- Inquiries (basic lifecycle) ---------------------------------------------------
 const inqOld = await as(

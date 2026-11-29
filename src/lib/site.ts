@@ -15,11 +15,12 @@ export const SITE = {
 };
 
 /**
- * Sponsored placements on /za-biznise, paid by bank transfer and entered in
- * /admin/sponzorstva: the home page, or any other placement (service + town,
- * town page, service across Montenegro) at one price. EUR per month; a year
- * costs SPONSOR_YEAR_MONTHS months. TODO(before launch): ask the accountant
- * whether prices include VAT.
+ * Sponsored placements. The home page has its own price; every other
+ * placement (service, town, service + town) shares one. EUR for one month,
+ * charged once. A year is 12 months of placement billed as SPONSOR_YEAR_MONTHS
+ * months, also once — nothing renews. Checkout and the admin form both read
+ * these numbers. TODO(before launch): ask the accountant whether prices
+ * include VAT.
  */
 export const SPONSOR_PRICES = {
   home: 99,

@@ -1,0 +1,257 @@
+// Signed Stripe test payloads for the sponsorship webhook planner.
+// Run: pnpm test:stripe
+
+import assert from "node:assert/strict";
+import Stripe from "stripe";
+import { SPONSOR_PRICES, SPONSOR_YEAR_MONTHS } from "../src/lib/site.ts";
+import { sponsorChargeCents } from "../src/lib/sponsorship-pricing.ts";
+import {
+  planFromStripeEvent,
+  type FulfillmentPlan,
+} from "../src/lib/stripe/sponsorship-event.ts";
+import { paymentsConfigured } from "../src/lib/stripe/keys.ts";
+
+const stripe = new Stripe("sk_test_unit_only");
+const secret = "whsec_test_secret";
+const businessId = "11111111-1111-4111-8111-111111111111";
+const now = new Date("2026-03-15T10:00:00.000Z");
+
+function session(overrides: Record<string, unknown> = {}) {
+  return {
+    id: "cs_test_abc123",
+    object: "checkout.session",
+    mode: "payment",
+    payment_status: "paid",
+    currency: "eur",
+    amount_total: sponsorChargeCents("service_city", "month"),
+    metadata: {
+      business_id: businessId,
+      scope: "service_city",
+      service_id: "12",
+      city_id: "3",
+      term: "month",
+    },
+    ...overrides,
+  };
+}
+
+function payload(type: string, object: object) {
+  return JSON.stringify({
+    id: "evt_test_1",
+    object: "event",
+    type,
+    data: { object },
+  });
+}
+
+function signed(type: string, object: object, timestamp?: number) {
+  const body = payload(type, object);
+  const header = stripe.webhooks.generateTestHeaderString({
+    payload: body,
+    secret,
+    ...(timestamp ? { timestamp } : {}),
+  });
+  return stripe.webhooks.constructEvent(body, header, secret);
+}
+
+let failures = 0;
+const check = (name: string, ok: boolean, extra = "") => {
+  console.log(`${ok ? "✓" : "✗"} ${name}${extra ? " — " + extra : ""}`);
+  if (!ok) failures++;
+};
+
+function outcome(plan: FulfillmentPlan) {
+  return plan.action === "skip" ? plan.reason : "insert";
+}
+
+check(
+  "year costs SPONSOR_YEAR_MONTHS times the monthly price",
+  sponsorChargeCents("home", "year") ===
+    SPONSOR_PRICES.home * SPONSOR_YEAR_MONTHS * 100 &&
+    sponsorChargeCents("service", "month") === SPONSOR_PRICES.other * 100,
+);
+
+check(
+  "live and incomplete keys keep payments off",
+  paymentsConfigured({
+    secret: "sk_test_x",
+    webhook: "whsec_x",
+    publishable: "pk_test_x",
+  }) &&
+    !paymentsConfigured({
+      secret: "sk_live_x",
+      webhook: "whsec_x",
+      publishable: "pk_test_x",
+    }) &&
+    !paymentsConfigured({
+      secret: "sk_test_x",
+      webhook: "whsec_x",
+      publishable: "pk_live_x",
+    }) &&
+    !paymentsConfigured({ secret: "sk_test_x", webhook: "whsec_x" }) &&
+    paymentsConfigured({
+      secret: "rkcs_test_x",
+      webhook: "whsec_x",
+      publishable: "pk_test_x",
+    }),
+);
+
+let badSignature = false;
+try {
+  const body = payload("checkout.session.completed", session());
+  stripe.webhooks.constructEvent(body, "t=1,v1=deadbeef", secret);
+} catch {
+  badSignature = true;
+}
+check("bad signature is rejected", badSignature);
+
+let stale = false;
+try {
+  signed(
+    "checkout.session.completed",
+    session(),
+    Math.floor(Date.now() / 1000) - 60 * 60,
+  );
+} catch {
+  stale = true;
+}
+check("stale signature is rejected", stale);
+
+const paid = planFromStripeEvent(
+  signed("checkout.session.completed", session()),
+  now,
+);
+check(
+  "paid month activates a service + city sponsorship",
+  paid.action === "insert" &&
+    paid.row.business_id === businessId &&
+    paid.row.scope === "service_city" &&
+    paid.row.service_id === 12 &&
+    paid.row.city_id === 3 &&
+    paid.row.payment_ref === "cs_test_abc123" &&
+    paid.row.status === "active" &&
+    paid.row.ends_at === "2026-04-15T10:00:00.000Z",
+);
+
+const year = planFromStripeEvent(
+  signed(
+    "checkout.session.completed",
+    session({
+      id: "cs_test_year",
+      amount_total: sponsorChargeCents("home", "year"),
+      metadata: {
+        business_id: businessId,
+        scope: "home",
+        service_id: "",
+        city_id: "",
+        term: "year",
+      },
+    }),
+  ),
+  now,
+);
+check(
+  "prepaid year is 12 months at the home price",
+  year.action === "insert" &&
+    year.row.scope === "home" &&
+    year.row.service_id === null &&
+    year.row.city_id === null &&
+    year.row.ends_at === "2027-03-15T10:00:00.000Z",
+);
+
+const again = planFromStripeEvent(
+  signed("checkout.session.completed", session()),
+  now,
+);
+check(
+  "the same signed event plans the same row",
+  paid.action === "insert" &&
+    again.action === "insert" &&
+    again.row.payment_ref === paid.row.payment_ref,
+);
+
+check(
+  "async success activates too",
+  planFromStripeEvent(
+    signed("checkout.session.async_payment_succeeded", session()),
+    now,
+  ).action === "insert",
+);
+
+check(
+  "unpaid completed event does not activate",
+  outcome(
+    planFromStripeEvent(
+      signed(
+        "checkout.session.completed",
+        session({ payment_status: "unpaid" }),
+      ),
+      now,
+    ),
+  ) === "unpaid",
+);
+
+check(
+  "failed async payment does not activate",
+  outcome(
+    planFromStripeEvent(
+      signed("checkout.session.async_payment_failed", session()),
+      now,
+    ),
+  ) === "failed",
+);
+
+check(
+  "wrong amount does not activate",
+  outcome(
+    planFromStripeEvent(
+      signed("checkout.session.completed", session({ amount_total: 100 })),
+      now,
+    ),
+  ) === "amount",
+);
+
+check(
+  "non-euro currency does not activate",
+  outcome(
+    planFromStripeEvent(
+      signed("checkout.session.completed", session({ currency: "usd" })),
+      now,
+    ),
+  ) === "currency",
+);
+
+check(
+  "home scope with a service id does not activate",
+  outcome(
+    planFromStripeEvent(
+      signed(
+        "checkout.session.completed",
+        session({
+          amount_total: sponsorChargeCents("home", "month"),
+          metadata: {
+            business_id: businessId,
+            scope: "home",
+            service_id: "12",
+            city_id: "",
+            term: "month",
+          },
+        }),
+      ),
+      now,
+    ),
+  ) === "metadata",
+);
+
+check(
+  "a live-mode session id does not activate",
+  outcome(
+    planFromStripeEvent(
+      signed("checkout.session.completed", session({ id: "cs_live_abc" })),
+      now,
+    ),
+  ) === "live",
+);
+
+assert.equal(failures, 0, `${failures} failed`);
+console.log("stripe webhook checks passed");

@@ -256,6 +256,7 @@
     "terms": "Terms of use",
     "privacy": "Privacy policy",
     "cookies": "Cookie policy",
+    "paymentTerms": "Payment terms",
     "copyright": "© {year} Tražim",
     "howWeRank": "How we rank"
   },
@@ -422,6 +423,8 @@
     "statusSuspended": "Suspended",
     "underReview": "Under review",
     "verified": "Verified",
+    "sponsorshipPaid": "Payment received. The placement appears as soon as Stripe confirms it. If it isn't in the list yet, refresh in a moment.",
+    "sponsorshipCancelled": "Payment cancelled. Nothing was charged.",
     "emailTitle": "Email notifications",
     "emailInquiries": "New requests for my businesses",
     "emailInquiriesHint": "When someone needs a service you offer in a town where you work, we email a link to that request in your panel. This covers every business on your account.",
@@ -603,7 +606,8 @@
       "other": "Your service in your town (e.g. plumber in Budva), a whole town page, or your service across Montenegro",
       "home": "The “Sponsored” block on the home page"
     },
-    "combine": "Placements can be combined. Payment is by bank transfer: monthly with no contract, or yearly up front.",
+    "combine": "Placements can be combined. Pay by card in your panel: a month with no contract, or a year up front. A bank transfer still works too.",
+    "payInPanel": "Pay in the panel",
     "contact": "Book a placement",
     "contactSubject": "Sponsorship on Tražim",
     "howWeRank": "How we rank",
@@ -791,6 +795,47 @@
       "excerpt": "From the reply",
       "button": "Read it in your account",
       "unsubscribe": "Don't want an email when a business replies? Unsubscribe."
+    }
+  },
+  "Sponsor": {
+    "title": "Sponsorship",
+    "lead": "A labelled spot above the results. You pay once: a month with no contract, or a year up front. It doesn't renew by itself.",
+    "scope": "Where",
+    "service": "Service",
+    "city": "Town",
+    "term": "Length",
+    "month": "Month",
+    "year": "Year, 2 months free",
+    "monthShort": "1 month",
+    "yearShort": "12 months",
+    "pay": "Pay {price}",
+    "termsNote": "By paying you accept the <terms>payment terms</terms>.",
+    "paymentsOff": "Online payment isn't switched on yet.",
+    "notActive": "You can buy a sponsorship once the profile is active.",
+    "checkoutName": "Sponsorship: {where}, {term}",
+    "checkoutDescription": "A labelled spot in the Sponsored block. It doesn't renew automatically.",
+    "checkoutTerms": "By paying you accept the payment terms: {url}",
+    "scopes": {
+      "home": "Home page",
+      "service": "Service, all of Montenegro",
+      "city": "Town, every service",
+      "service_city": "Service in a town"
+    },
+    "phases": {
+      "active": "Active",
+      "upcoming": "Scheduled",
+      "paused": "Paused",
+      "past": "Ended",
+      "cancelled": "Cancelled"
+    },
+    "errors": {
+      "full": "That placement is full for this period.",
+      "held": "You already have a sponsorship for that placement.",
+      "placement": "Choose a service and town this profile offers.",
+      "auth": "Sign in and try again.",
+      "payments_off": "Online payment isn't switched on yet.",
+      "not_active": "You can buy a sponsorship once the profile is active.",
+      "generic": "That didn't work. Try again."
     }
   }
 }
