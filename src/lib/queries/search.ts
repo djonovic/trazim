@@ -1,4 +1,5 @@
 import "server-only";
+import { foldSearch } from "@trazim/shared";
 import type { Locale } from "@/i18n/routing";
 import { localeKey } from "@/lib/i18n-fields";
 import { listBusinessCards } from "@/lib/queries/businesses";
@@ -19,14 +20,7 @@ export const SEARCH_FILTERS: SearchFilter[] = [
 ];
 
 /** Same normalization as search_normalize() in SQL. */
-export const normalize = (s: string) =>
-  s
-    .replace(/đ/g, "dj")
-    .replace(/Đ/g, "Dj")
-    .normalize("NFKD")
-    .replace(/[̀-ͯ]/g, "")
-    .toLowerCase()
-    .trim();
+export const normalize = foldSearch;
 
 export type SearchParams = {
   q: string;

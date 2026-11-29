@@ -1,18 +1,13 @@
 import type { Locale } from "@/i18n/routing";
 
-export function formatEur(value: number, locale: Locale) {
-  return new Intl.NumberFormat(locale, {
-    style: "currency",
-    currency: "EUR",
-    maximumFractionDigits: Number.isInteger(value) ? 0 : 2,
-  }).format(value);
-}
-
-/** 10+ / 20+ / 50+ / 100+ … like Košnica, so exact numbers aren't exposed. */
-export function viewsBucket(views: number) {
-  const buckets = [10000, 5000, 2000, 1000, 500, 200, 100, 50, 20, 10];
-  return buckets.find((b) => views >= b) ?? null;
-}
+export {
+  formatEur,
+  formatTime,
+  isOpenNow,
+  nowInMontenegro,
+  viewsBucket,
+  type Hours,
+} from "@trazim/shared";
 
 /**
  * Montenegrin count phrase: "1 vodoinstalater", "21 vodoinstalater",
@@ -27,49 +22,6 @@ export function countPhraseMe(
   if (!pluralGenMe) return null;
   const singular = count % 10 === 1 && count % 100 !== 11;
   return `${count} ${singular ? nameMe.toLowerCase() : pluralGenMe}`;
-}
-
-export type Hours = { weekday: number; opensAt: string; closesAt: string };
-
-/** Current weekday (1–7) and "HH:MM" in Montenegro. */
-export function nowInMontenegro(date = new Date()) {
-  const parts = new Intl.DateTimeFormat("en-GB", {
-    timeZone: "Europe/Podgorica",
-    weekday: "short",
-    hour: "2-digit",
-    minute: "2-digit",
-    hour12: false,
-  }).formatToParts(date);
-  const get = (type: string) => parts.find((p) => p.type === type)?.value ?? "";
-  const weekday =
-    ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"].indexOf(get("weekday")) +
-    1;
-  return { weekday, time: `${get("hour")}:${get("minute")}` };
-}
-
-export function isOpenNow(
-  hours: Hours[],
-  emergency24h = false,
-  date = new Date(),
-) {
-  if (emergency24h) return true;
-  const { weekday, time } = nowInMontenegro(date);
-  return hours.some((h) => {
-    const opens = h.opensAt.slice(0, 5);
-    const closes = h.closesAt.slice(0, 5);
-    if (closes > opens)
-      return h.weekday === weekday && time >= opens && time < closes;
-    // Past midnight, e.g. 20:00–02:00.
-    const prevDay = weekday === 1 ? 7 : weekday - 1;
-    return (
-      (h.weekday === weekday && time >= opens) ||
-      (h.weekday === prevDay && time < closes)
-    );
-  });
-}
-
-export function formatTime(value: string) {
-  return value.slice(0, 5);
 }
 
 const MONTENEGRIN: Record<Locale, string> = {

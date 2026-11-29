@@ -6,8 +6,8 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "lint": "eslint",
-    "typecheck": "next typegen && tsc --noEmit",
+    "lint": "eslint && pnpm --filter @trazim/mobile lint",
+    "typecheck": "next typegen && tsc --noEmit && pnpm --filter @trazim/mobile typecheck",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "db:types": "set -a && . ./.env.local && set +a && supabase gen types typescript --project-id \"$SUPABASE_PROJECT_REF\" --schema public > src/lib/supabase/database.types.ts",
@@ -24,6 +24,7 @@
     "db:import": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/import-businesses.ts"
   },
   "dependencies": {
+    "@trazim/shared": "workspace:*",
     "@hookform/resolvers": "^5.9.1",
     "@supabase/ssr": "^0.12.7",
     "@supabase/supabase-js": "^2.117.1",
