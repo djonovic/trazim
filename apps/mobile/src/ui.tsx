@@ -170,6 +170,92 @@ export function Button({
   );
 }
 
+const GOOGLE_G = require("../assets/images/google-g.svg");
+
+/** Light "Continue with Google" button: white fill, #747775 stroke, color G. */
+export function GoogleButton({
+  label,
+  onPress,
+  disabled,
+  pending,
+}: {
+  label: string;
+  onPress: () => void;
+  disabled?: boolean;
+  pending?: boolean;
+}) {
+  const off = disabled || pending;
+  return (
+    <Pressable
+      onPress={() => {
+        haptic("tap");
+        onPress();
+      }}
+      disabled={off}
+      accessibilityRole="button"
+      accessibilityState={{ disabled: off, busy: pending }}
+      style={({ pressed }) => ({
+        minHeight: 40,
+        borderRadius: 4,
+        borderWidth: 1,
+        borderColor: "#747775",
+        backgroundColor: pressed ? "#f1f3f4" : "#ffffff",
+        paddingHorizontal: 12,
+        opacity: disabled && !pending ? 0.38 : 1,
+        justifyContent: "center",
+      })}
+    >
+      <View style={{ flexDirection: "row", alignItems: "center", gap: 10 }}>
+        <Image
+          source={GOOGLE_G}
+          style={{ width: 20, height: 20 }}
+          contentFit="contain"
+          accessibilityElementsHidden
+          importantForAccessibility="no"
+        />
+        <Text
+          numberOfLines={1}
+          style={{
+            flex: 1,
+            textAlign: "center",
+            fontFamily: font.google,
+            fontSize: 14,
+            lineHeight: 20,
+            letterSpacing: 0.25,
+            color: "#1f1f1f",
+          }}
+        >
+          {label}
+        </Text>
+        {pending ? (
+          <ActivityIndicator color="#1f1f1f" style={{ width: 20 }} />
+        ) : (
+          <View style={{ width: 20 }} />
+        )}
+      </View>
+    </Pressable>
+  );
+}
+
+export function OrDivider({ label }: { label: string }) {
+  return (
+    <View style={{ flexDirection: "row", alignItems: "center", gap: 12 }}>
+      <View style={{ flex: 1, height: 1, backgroundColor: colors.line }} />
+      <T
+        style={{
+          color: colors.muted,
+          fontSize: 12,
+          letterSpacing: 0.4,
+          textTransform: "uppercase",
+        }}
+      >
+        {label}
+      </T>
+      <View style={{ flex: 1, height: 1, backgroundColor: colors.line }} />
+    </View>
+  );
+}
+
 export function Field(props: TextInputProps & { label: string }) {
   const { label, style, ...input } = props;
   return (

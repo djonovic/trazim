@@ -6,7 +6,7 @@ export type AuthLink = {
   refreshToken?: string;
 };
 
-/** Reads a Supabase magic-link redirect (`?token_hash=` or `#access_token=`). */
+/** Reads a Supabase redirect (`?code=`, `?token_hash=` or `#access_token=`). */
 export function readAuthLink(url: string | null): AuthLink {
   if (!url) return {};
   const hash = url.split("#")[1] ?? "";
