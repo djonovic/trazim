@@ -192,6 +192,19 @@ const me = {
   notFound: "Biznis nije pronađen ili nemaš pristup.",
   tabBusinesses: "Biznisi",
   tabAccount: "Nalog",
+  tabInbox: "Poruke",
+  inboxTitle: "Poruke",
+  inboxEmpty: "Još ti niko nije pisao.",
+  someone: "Korisnik",
+  chatPlaceholder: "Napiši poruku…",
+  chatSend: "Pošalji",
+  chatEmpty: "Odgovori kad mušterija napiše. Prepisku vidite samo vas dvoje.",
+  chatLimit: "Poslao si mnogo poruka. Sačekaj malo pa pokušaj ponovo.",
+  chatInvalid: "Poruka treba da ima od 1 do 2000 znakova.",
+  chatError: "Poruka nije poslata. Pokušaj ponovo.",
+  emailMessages: "Mejl za nove poruke",
+  emailMessagesHint:
+    "Kad ti mušterija pošalje poruku, šaljemo mejl sa linkom na razgovor.",
 };
 
 const en: Message = {
@@ -379,6 +392,19 @@ const en: Message = {
   notFound: "Business not found, or you don't have access.",
   tabBusinesses: "Businesses",
   tabAccount: "Account",
+  tabInbox: "Messages",
+  inboxTitle: "Messages",
+  inboxEmpty: "Nobody has written to you yet.",
+  someone: "Customer",
+  chatPlaceholder: "Write a message…",
+  chatSend: "Send",
+  chatEmpty: "Reply when a customer writes. Only the two of you can see it.",
+  chatLimit: "You've sent a lot of messages. Wait a bit and try again.",
+  chatInvalid: "A message needs between 1 and 2,000 characters.",
+  chatError: "The message wasn't sent. Try again.",
+  emailMessages: "Email for new messages",
+  emailMessagesHint:
+    "When a customer messages you, we email a link to the conversation.",
 };
 
 const ru: Message = {
@@ -564,6 +590,20 @@ const ru: Message = {
   notFound: "Бизнес не найден или у вас нет доступа.",
   tabBusinesses: "Бизнесы",
   tabAccount: "Аккаунт",
+  tabInbox: "Сообщения",
+  inboxTitle: "Сообщения",
+  inboxEmpty: "Вам ещё никто не писал.",
+  someone: "Клиент",
+  chatPlaceholder: "Напишите сообщение…",
+  chatSend: "Отправить",
+  chatEmpty: "Ответьте, когда напишет клиент. Переписку видите только вы двое.",
+  chatLimit:
+    "Вы отправили много сообщений. Подождите немного и попробуйте снова.",
+  chatInvalid: "В сообщении должно быть от 1 до 2000 символов.",
+  chatError: "Сообщение не отправлено. Попробуйте ещё раз.",
+  emailMessages: "Письма о новых сообщениях",
+  emailMessagesHint:
+    "Когда клиент вам пишет, мы отправляем письмо со ссылкой на переписку.",
 };
 
 type Message = typeof me;

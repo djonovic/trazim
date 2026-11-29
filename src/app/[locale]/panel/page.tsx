@@ -4,6 +4,8 @@ import { getTranslations, setRequestLocale } from "next-intl/server";
 import { Rating } from "@/components/business/rating";
 import { SetAlternates } from "@/components/layout/alternates";
 import { EmailPrefToggle } from "@/components/account/email-pref-toggle";
+import { ConversationList } from "@/components/messages/conversation-list";
+import { RefreshOnFocus } from "@/components/messages/refresh-on-focus";
 import {
   SponsorshipPanel,
   type PanelSponsorship,
@@ -14,6 +16,7 @@ import { requireUser } from "@/lib/auth/session";
 import { rememberRequestLocale } from "@/lib/email/locale";
 import { createClient } from "@/lib/supabase/server";
 import { tr } from "@/lib/i18n-fields";
+import { listMyConversations } from "@/lib/queries/messages";
 import { getMyBusinesses } from "@/lib/queries/panel";
 import { getTaxonomy } from "@/lib/queries/taxonomy";
 import { localePaths } from "@/lib/seo/metadata";
@@ -48,18 +51,22 @@ export default async function PanelPage({
   );
   const t = await getTranslations({ locale, namespace: "Panel" });
   const supabase = await createClient();
-  const [{ data: prefs }, businesses, { services, cities }] = await Promise.all(
-    [
+  const [{ data: prefs }, businesses, { services, cities }, , conversations] =
+    await Promise.all([
       supabase
         .from("profiles")
-        .select("email_new_inquiries")
+        .select("email_new_inquiries, email_messages")
         .eq("id", user.id)
         .maybeSingle(),
       getMyBusinesses(user.id),
       getTaxonomy(),
       rememberRequestLocale(),
-    ],
-  );
+      listMyConversations(),
+    ]);
+  const tm = await getTranslations({ locale, namespace: "Messages" });
+  const unread = conversations
+    .filter((row) => row.role === "business")
+    .reduce((sum, row) => sum + row.unread, 0);
   const businessIds = businesses.map((b) => b.id);
   const [{ data: areas }, { data: sponsorshipRows }] = businessIds.length
     ? await Promise.all([
@@ -90,6 +97,7 @@ export default async function PanelPage({
 
   return (
     <main className="mx-auto max-w-4xl space-y-8 px-4 py-10">
+      <RefreshOnFocus />
       <SetAlternates paths={localePaths("/panel")} />
       {sponsorshipFlag === "paid" && (
         <p
@@ -125,6 +133,29 @@ export default async function PanelPage({
           initial={prefs?.email_new_inquiries ?? true}
           label={t("emailInquiries")}
           hint={t("emailInquiriesHint")}
+        />
+        <EmailPrefToggle
+          field="email_messages"
+          initial={prefs?.email_messages ?? true}
+          label={tm("emailMessages")}
+          hint={tm("emailMessagesHint")}
+        />
+      </section>
+
+      <section className="space-y-3">
+        <h2 className="flex items-center gap-2 text-xl font-bold">
+          {t("inbox")}
+          {unread > 0 && (
+            <span className="inline-flex min-w-6 items-center justify-center rounded-full bg-primary px-2 text-sm font-bold text-primary-foreground tabular-nums">
+              {unread}
+            </span>
+          )}
+        </h2>
+        <ConversationList
+          locale={locale}
+          rows={conversations}
+          role="business"
+          empty={tm("inboxEmpty")}
         />
       </section>
 

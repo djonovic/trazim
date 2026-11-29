@@ -1,10 +1,12 @@
+import AsyncStorage from "@react-native-async-storage/async-storage";
 import { Image } from "expo-image";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { useCallback, useEffect, useState } from "react";
 import { RefreshControl, ScrollView, View } from "react-native";
 import { formatEur } from "@trazim/shared";
+import { useAuth } from "@/auth";
 import { useNavTitle } from "@/chrome";
-import { getProfile, type Profile } from "@/data";
+import { getProfile, openConversation, type Profile } from "@/data";
 import { useI18n, reviewCount, type MessageKey } from "@/i18n";
 import { colors } from "@/theme";
 import {
@@ -22,10 +24,12 @@ import {
 export default function ProfileScreen() {
   const { slug } = useLocalSearchParams<{ slug: string }>();
   const { t, locale } = useI18n();
+  const { userId } = useAuth();
   const router = useRouter();
   const [profile, setProfile] = useState<Profile | null>(null);
   const [missing, setMissing] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [opening, setOpening] = useState(false);
 
   const load = useCallback(
     async (fresh = false) => {
@@ -148,6 +152,33 @@ export default function ProfileScreen() {
               website={profile.website}
               instagram={profile.instagram}
             />
+            {userId === profile.ownerId ? null : (
+              <Button
+                label={t("sendMessage")}
+                tone="ghost"
+                pending={opening}
+                onPress={async () => {
+                  if (!userId) {
+                    await AsyncStorage.setItem(
+                      "trazim.auth.next",
+                      `/b/${profile.slug}`,
+                    );
+                    router.push("/login");
+                    return;
+                  }
+                  setOpening(true);
+                  const result = await openConversation(profile.id);
+                  setOpening(false);
+                  if (!result.ok) {
+                    setError(
+                      t(result.error === "own" ? "chatOwn" : "chatError"),
+                    );
+                    return;
+                  }
+                  router.push(`/chat/${result.id}`);
+                }}
+              />
+            )}
             <Button
               label={t("inquiryTo")}
               onPress={() =>

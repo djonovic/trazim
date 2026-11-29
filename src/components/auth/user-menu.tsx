@@ -120,7 +120,7 @@ export function UserMenu() {
               // Stay on public pages; leave private ones (panel, account) for home.
               const path = window.location.pathname;
               const isPrivate =
-                /\/(panel|admin|moj-nalog|my-account|moy-akkaunt)(\/|$)/.test(
+                /\/(panel|admin|moj-nalog|my-account|moy-akkaunt|poruke|messages|soobshcheniya)(\/|$)/.test(
                   path,
                 );
               (

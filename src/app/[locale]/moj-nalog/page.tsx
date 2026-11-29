@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 import { EmailPrefToggle } from "@/components/account/email-pref-toggle";
+import { ConversationList } from "@/components/messages/conversation-list";
+import { RefreshOnFocus } from "@/components/messages/refresh-on-focus";
 import { NameForm } from "@/components/auth/name-form";
 import { SetAlternates } from "@/components/layout/alternates";
 import { Stars } from "@/components/business/review-list";
@@ -12,6 +14,7 @@ import { requireUser } from "@/lib/auth/session";
 import { rememberRequestLocale } from "@/lib/email/locale";
 import { tr } from "@/lib/i18n-fields";
 import { getTaxonomy } from "@/lib/queries/taxonomy";
+import { listMyConversations } from "@/lib/queries/messages";
 import { localePaths } from "@/lib/seo/metadata";
 import { createClient } from "@/lib/supabase/server";
 
@@ -45,10 +48,12 @@ export default async function AccountPage({
     { data: reviews },
     { data: inquiries },
     { services, cities },
+    ,
+    conversations,
   ] = await Promise.all([
     supabase
       .from("profiles")
-      .select("full_name, email_inquiry_replies")
+      .select("full_name, email_inquiry_replies, email_messages")
       .eq("id", user.id)
       .maybeSingle(),
     supabase
@@ -73,7 +78,9 @@ export default async function AccountPage({
       .limit(20),
     getTaxonomy(),
     rememberRequestLocale(),
+    listMyConversations(),
   ]);
+  const tm = await getTranslations({ locale, namespace: "Messages" });
   const ti = await getTranslations({ locale, namespace: "Inquiry" });
   const responseBusinessIds = [
     ...new Set(
@@ -94,6 +101,7 @@ export default async function AccountPage({
 
   return (
     <main className="mx-auto max-w-xl space-y-10 px-4 py-10">
+      <RefreshOnFocus />
       <SetAlternates paths={localePaths("/moj-nalog")} />
       <h1 className="text-3xl font-extrabold tracking-tight">{t("title")}</h1>
       <section className="space-y-4 rounded-2xl border bg-white p-6">
@@ -110,6 +118,21 @@ export default async function AccountPage({
           initial={profile?.email_inquiry_replies ?? true}
           label={t("emailReplies")}
           hint={t("emailRepliesHint")}
+        />
+        <EmailPrefToggle
+          field="email_messages"
+          initial={profile?.email_messages ?? true}
+          label={tm("emailMessages")}
+          hint={tm("emailMessagesHint")}
+        />
+      </section>
+      <section className="space-y-3">
+        <h2 className="text-xl font-bold">{t("messages")}</h2>
+        <ConversationList
+          locale={locale}
+          rows={conversations}
+          role="user"
+          empty={tm("empty")}
         />
       </section>
       <section className="space-y-3">

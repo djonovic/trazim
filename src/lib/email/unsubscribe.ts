@@ -2,12 +2,16 @@ import "server-only";
 import { z } from "zod";
 import { createClient } from "@/lib/supabase/server";
 
-export type UnsubscribeKind = "inquiry_new" | "inquiry_reply";
+export type UnsubscribeKind = "inquiry_new" | "inquiry_reply" | "message";
 
 export function parseUnsubscribeKind(
   value: string | null | undefined,
 ): UnsubscribeKind | null {
-  return value === "inquiry_new" || value === "inquiry_reply" ? value : null;
+  return value === "inquiry_new" ||
+    value === "inquiry_reply" ||
+    value === "message"
+    ? value
+    : null;
 }
 
 /** Turns one kind of inquiry mail off. The token is the credential. */

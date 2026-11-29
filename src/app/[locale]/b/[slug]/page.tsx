@@ -15,6 +15,7 @@ import { BusinessMap } from "@/components/business/business-map";
 import { Gallery } from "@/components/business/gallery";
 import { ContactButtons } from "@/components/business/contact-buttons";
 import { InquiryButton } from "@/components/inquiries/inquiry-button";
+import { MessageButton } from "@/components/messages/message-button";
 import { OpenNowBadge } from "@/components/business/open-now-badge";
 import { Rating } from "@/components/business/rating";
 import { ReviewList } from "@/components/business/review-list";
@@ -241,7 +242,7 @@ export default async function BusinessPage({
   );
 
   return (
-    <main className="mx-auto max-w-6xl px-4 py-6 pb-28 sm:py-8 lg:pb-8">
+    <main className="mx-auto max-w-6xl px-4 py-6 pb-44 sm:py-8 lg:pb-8">
       <SetAlternates
         paths={localePaths({ pathname: "/b/[slug]", params: { slug } })}
       />
@@ -560,6 +561,10 @@ export default async function BusinessPage({
               website={business.website}
               instagram={business.instagram}
             />
+            <MessageButton
+              businessId={business.id}
+              ownerId={business.owner_id}
+            />
             {primaryService && (
               <InquiryButton
                 serviceId={primaryService.id}
@@ -621,13 +626,16 @@ export default async function BusinessPage({
 
       {/* Mobile: sticky contact bar */}
       <div className="fixed inset-x-0 bottom-0 z-30 border-t bg-background/95 p-3 backdrop-blur lg:hidden">
-        <ContactButtons
-          businessId={business.id}
-          channels={business.channels}
-          website={business.website}
-          instagram={business.instagram}
-          layout="bar"
-        />
+        <div className="mx-auto flex max-w-6xl flex-col gap-2">
+          <MessageButton businessId={business.id} ownerId={business.owner_id} />
+          <ContactButtons
+            businessId={business.id}
+            channels={business.channels}
+            website={business.website}
+            instagram={business.instagram}
+            layout="bar"
+          />
+        </div>
       </div>
     </main>
   );

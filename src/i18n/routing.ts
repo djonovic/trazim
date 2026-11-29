@@ -92,6 +92,11 @@ export const routing = defineRouting({
       en: "/my-account",
       ru: "/moy-akkaunt",
     },
+    "/poruke/[id]": {
+      "sr-Latn-ME": "/poruke/[id]",
+      en: "/messages/[id]",
+      ru: "/soobshcheniya/[id]",
+    },
     "/odjava-mejlova/[token]": {
       "sr-Latn-ME": "/odjava-mejlova/[token]",
       en: "/unsubscribe/[token]",

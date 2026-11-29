@@ -564,6 +564,64 @@ export type Database = {
           },
         ];
       };
+      conversations: {
+        Row: {
+          business_id: string;
+          business_unread: number;
+          created_at: string;
+          id: string;
+          last_message_at: string | null;
+          last_message_body: string | null;
+          last_sender_id: string | null;
+          user_id: string;
+          user_unread: number;
+        };
+        Insert: {
+          business_id: string;
+          business_unread?: number;
+          created_at?: string;
+          id?: string;
+          last_message_at?: string | null;
+          last_message_body?: string | null;
+          last_sender_id?: string | null;
+          user_id: string;
+          user_unread?: number;
+        };
+        Update: {
+          business_id?: string;
+          business_unread?: number;
+          created_at?: string;
+          id?: string;
+          last_message_at?: string | null;
+          last_message_body?: string | null;
+          last_sender_id?: string | null;
+          user_id?: string;
+          user_unread?: number;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "conversations_business_id_fkey";
+            columns: ["business_id"];
+            isOneToOne: false;
+            referencedRelation: "businesses";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "conversations_last_sender_id_fkey";
+            columns: ["last_sender_id"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "conversations_user_id_fkey";
+            columns: ["user_id"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       email_sends: {
         Row: {
           business_id: string | null;
@@ -789,6 +847,45 @@ export type Database = {
           },
         ];
       };
+      messages: {
+        Row: {
+          body: string;
+          conversation_id: string;
+          created_at: string;
+          id: string;
+          sender_id: string;
+        };
+        Insert: {
+          body: string;
+          conversation_id: string;
+          created_at?: string;
+          id?: string;
+          sender_id: string;
+        };
+        Update: {
+          body?: string;
+          conversation_id?: string;
+          created_at?: string;
+          id?: string;
+          sender_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "messages_conversation_id_fkey";
+            columns: ["conversation_id"];
+            isOneToOne: false;
+            referencedRelation: "conversations";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "messages_sender_id_fkey";
+            columns: ["sender_id"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       price_list_items: {
         Row: {
           business_id: string;
@@ -864,6 +961,7 @@ export type Database = {
         Row: {
           created_at: string;
           email_inquiry_replies: boolean;
+          email_messages: boolean;
           email_new_inquiries: boolean;
           email_unsubscribe_token: string;
           full_name: string | null;
@@ -875,6 +973,7 @@ export type Database = {
         Insert: {
           created_at?: string;
           email_inquiry_replies?: boolean;
+          email_messages?: boolean;
           email_new_inquiries?: boolean;
           email_unsubscribe_token?: string;
           full_name?: string | null;
@@ -886,6 +985,7 @@ export type Database = {
         Update: {
           created_at?: string;
           email_inquiry_replies?: boolean;
+          email_messages?: boolean;
           email_new_inquiries?: boolean;
           email_unsubscribe_token?: string;
           full_name?: string | null;
@@ -1606,12 +1706,55 @@ export type Database = {
       claim_email_send: {
         Args: {
           p_business_id: string;
-          p_inquiry_id: string;
+          p_inquiry_id: string | null;
           p_key: string;
           p_kind: string;
           p_recipient_id: string;
         };
         Returns: boolean;
+      };
+      mark_conversation_read: {
+        Args: { p_conversation_id: string };
+        Returns: undefined;
+      };
+      message_mail: {
+        Args: { p_message_id: string };
+        Returns: {
+          body: string;
+          business_id: string;
+          business_name: string;
+          conversation_id: string;
+          for_business: boolean;
+          locale: string;
+          recipient_email: string;
+          recipient_id: string;
+          sender_name: string;
+          unsubscribe_token: string;
+        }[];
+      };
+      my_conversations: {
+        Args: never;
+        Returns: {
+          business_id: string;
+          business_name: string;
+          business_slug: string;
+          id: string;
+          last_message_at: string | null;
+          last_message_body: string | null;
+          last_sender_id: string | null;
+          role: string;
+          unread: number;
+          user_id: string;
+          user_name: string;
+        }[];
+      };
+      open_conversation: {
+        Args: { p_business_id: string };
+        Returns: string;
+      };
+      send_message: {
+        Args: { p_body: string; p_conversation_id: string };
+        Returns: string;
       };
       inquiry_mail_recipients: {
         Args: { p_inquiry_id: string };

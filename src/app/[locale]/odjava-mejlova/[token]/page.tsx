@@ -61,7 +61,13 @@ export default async function UnsubscribePage({
           action={confirmUnsubscribe}
           className="space-y-4 rounded-2xl border bg-white p-6"
         >
-          <p>{kind === "inquiry_new" ? t("leadNew") : t("leadReply")}</p>
+          <p>
+            {kind === "inquiry_new"
+              ? t("leadNew")
+              : kind === "inquiry_reply"
+                ? t("leadReply")
+                : t("leadMessage")}
+          </p>
           <input type="hidden" name="token" value={token} />
           <input type="hidden" name="kind" value={kind} />
           <input type="hidden" name="locale" value={locale} />

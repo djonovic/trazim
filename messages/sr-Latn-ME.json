@@ -203,7 +203,10 @@
     "customerPhoto": "Fotografija od {name}",
     "customerPhotos": "Fotografije kupaca",
     "contactLimit": "Previše otvaranja kontakata. Pokušaj ponovo za sat vremena.",
-    "contactError": "Kontakt nije dostupan. Pokušaj ponovo."
+    "contactError": "Kontakt nije dostupan. Pokušaj ponovo.",
+    "message": "Pošalji poruku",
+    "messageLoginTitle": "Prijavi se da pošalješ poruku",
+    "messageLoginText": "Poruka ide samo ovom biznisu. Pretraga i poziv i dalje ne traže nalog."
   },
   "Units": {
     "hour": "po satu",
@@ -351,7 +354,8 @@
     "saveError": "Ime nije sačuvano. Pokušajte ponovo.",
     "emailTitle": "Mejl obavještenja",
     "emailReplies": "Odgovor na moj upit",
-    "emailRepliesHint": "Kad biznis odgovori, šaljemo ti mejl sa linkom na Moj nalog."
+    "emailRepliesHint": "Kad biznis odgovori, šaljemo ti mejl sa linkom na Moj nalog.",
+    "messages": "Poruke"
   },
   "Wizard": {
     "title": "Dodaj svoj biznis",
@@ -428,6 +432,7 @@
     "emailTitle": "Mejl obavještenja",
     "emailInquiries": "Novi upiti za moje biznise",
     "emailInquiriesHint": "Kad neko traži uslugu koju nudiš u gradu gdje radiš, šaljemo mejl sa linkom na taj upit u panelu. Važi za sve tvoje biznise.",
+    "inbox": "Poruke",
     "created": "Profil je objavljen! Dodaj radno vrijeme i cjenovnik da budeš bolje rangiran.",
     "tabs": {
       "profile": "Profil",
@@ -769,6 +774,7 @@
     "title": "Odjava od mejlova",
     "leadNew": "Ovim isključuješ mejlove o novim upitima za tvoje biznise. Nalog ostaje, a ovo možeš ponovo uključiti u panelu.",
     "leadReply": "Ovim isključuješ mejlove kad biznis odgovori na tvoj upit. Nalog ostaje, a ovo možeš ponovo uključiti na Mom nalogu.",
+    "leadMessage": "Ovim isključuješ mejlove o novim porukama. Nalog ostaje, a ovo možeš ponovo uključiti na nalogu ili u panelu.",
     "confirm": "Odjavi me",
     "done": "Ovi mejlovi su isključeni.",
     "doneHint": "Ako se predomisliš, uključi ih ponovo u nalogu ili u panelu.",
@@ -795,7 +801,41 @@
       "excerpt": "Iz odgovora",
       "button": "Pogledaj na nalogu",
       "unsubscribe": "Ne želiš mejlove kad biznis odgovori? Odjavi se."
+    },
+    "message": {
+      "someone": "Neko",
+      "excerpt": "Poruka",
+      "button": "Otvori razgovor",
+      "unsubscribe": "Ne želiš mejlove za nove poruke? Odjavi se.",
+      "toBusiness": {
+        "subject": "Nova poruka za {business}",
+        "heading": "Stigla je poruka",
+        "body": "{sender} šalje poruku biznisu {business}."
+      },
+      "toUser": {
+        "subject": "Nova poruka od {business}",
+        "heading": "Stigla je poruka",
+        "body": "{business} ti šalje poruku."
+      }
     }
+  },
+  "Messages": {
+    "title": "Poruke",
+    "empty": "Još nema poruka. Otvori profil biznisa i pošalji prvu.",
+    "inboxEmpty": "Još ti niko nije pisao.",
+    "someone": "Korisnik",
+    "placeholder": "Napiši poruku…",
+    "send": "Pošalji",
+    "emptyThread": "Napiši prvu poruku. Vidi je samo ovaj biznis.",
+    "limit": "Poslao si mnogo poruka. Sačekaj malo pa pokušaj ponovo.",
+    "tooLong": "Poruka može imati najviše 2000 znakova.",
+    "sendError": "Poruka nije poslata. Pokušaj ponovo.",
+    "openError": "Razgovor se ne može otvoriti. Pokušaj ponovo.",
+    "ownBusiness": "Ovo je tvoj biznis. Poruke mušterija su u panelu.",
+    "viewProfile": "Pogledaj profil",
+    "backToPanel": "Panel",
+    "emailMessages": "Nove poruke",
+    "emailMessagesHint": "Kad ti neko pošalje poruku, šaljemo mejl sa linkom na razgovor."
   },
   "Sponsor": {
     "title": "Sponzorstvo",
