@@ -850,7 +850,7 @@ check(
     )
   ).rows.length === 1,
 );
-for (const n of [2, 3, 4])
+for (const n of [2, 3, 4, 5])
   await as("authenticated", user2, () =>
     db.query(
       `insert into review_photos (review_id, storage_path) values ($1, $2)`,
@@ -858,15 +858,40 @@ for (const n of [2, 3, 4])
     ),
   );
 check(
-  "at most 4 photos per review",
+  "at most 5 photos per review",
   await fails(
     as("authenticated", user2, () =>
       db.query(
         `insert into review_photos (review_id, storage_path) values ($1, $2)`,
-        [rev, `${rev}/5.webp`],
+        [rev, `${rev}/6.webp`],
       ),
     ),
   ),
+);
+check(
+  "review photo file must live in that review's folder",
+  await fails(
+    as("authenticated", user2, () =>
+      db.query(
+        `insert into review_photos (review_id, storage_path) values ($1, $2)`,
+        [rev, `${user2}/1.webp`],
+      ),
+    ),
+  ),
+);
+const photoBucket = await one(
+  `select public, file_size_limit, allowed_mime_types from storage.buckets where id = 'review-photos'`,
+);
+const photoMimes = JSON.stringify(photoBucket.allowed_mime_types);
+check(
+  "review-photos is private, 5 MB, and allows jpeg/png/webp/heic",
+  photoBucket.public === false &&
+    Number(photoBucket.file_size_limit) === 5242880 &&
+    photoMimes.includes("image/jpeg") &&
+    photoMimes.includes("image/png") &&
+    photoMimes.includes("image/webp") &&
+    photoMimes.includes("image/heic") &&
+    !photoMimes.includes("avif"),
 );
 check(
   "author uploads to review-photos/{review_id}/, others can't",
@@ -885,7 +910,90 @@ check(
           [`${rev}/b.webp`],
         ),
       ),
+    )) &&
+    (await fails(
+      as("authenticated", user2, () =>
+        db.query(
+          `insert into storage.objects (bucket_id, name) values ('review-photos', $1)`,
+          [`${user2}/x.webp`],
+        ),
+      ),
     )),
+);
+const photoFile = `${rev}/a.webp`;
+const readPhoto = (role, uid) =>
+  as(role, uid, () =>
+    db.query(
+      `select name from storage.objects where bucket_id = 'review-photos' and name = $1`,
+      [photoFile],
+    ),
+  );
+check(
+  "anon reads a photo of a published review",
+  (await readPhoto("anon", null)).rows.length === 1,
+);
+await as("authenticated", admin, () =>
+  db.query(`update reviews set status = 'hidden' where id = $1`, [rev]),
+);
+const stranger = (
+  await one(`insert into auth.users default values returning id`)
+).id;
+check(
+  "anon cannot read a photo of a hidden review",
+  (await readPhoto("anon", null)).rows.length === 0,
+);
+check(
+  "stranger cannot read a photo of a hidden review",
+  (await readPhoto("authenticated", stranger)).rows.length === 0,
+);
+check(
+  "author still reads a photo of their hidden review",
+  (await readPhoto("authenticated", user2)).rows.length === 1,
+);
+check(
+  "owner reads a photo of a hidden review on their business",
+  (await readPhoto("authenticated", owner)).rows.length === 1,
+);
+await as("authenticated", admin, () =>
+  db.query(`update reviews set status = 'published' where id = $1`, [rev]),
+);
+await as("authenticated", user2, () =>
+  db.query(
+    `insert into storage.objects (bucket_id, name) values ('review-photos', $1)`,
+    [`${rev}/c.webp`],
+  ),
+);
+await as("authenticated", stranger, () =>
+  db.query(
+    `delete from storage.objects where bucket_id = 'review-photos' and name = $1`,
+    [`${rev}/c.webp`],
+  ),
+);
+check(
+  "stranger cannot delete a review photo",
+  Boolean(
+    await one(`select 1 as ok from storage.objects where name = $1`, [
+      `${rev}/c.webp`,
+    ]),
+  ),
+);
+await as("authenticated", user2, () =>
+  db.query(`delete from storage.objects where name = $1`, [photoFile]),
+);
+check(
+  "author deletes their review photo",
+  !(await one(`select 1 as ok from storage.objects where name = $1`, [
+    photoFile,
+  ])),
+);
+await as("authenticated", admin, () =>
+  db.query(`delete from storage.objects where name = $1`, [`${rev}/c.webp`]),
+);
+check(
+  "admin deletes a review photo",
+  !(await one(`select 1 as ok from storage.objects where name = $1`, [
+    `${rev}/c.webp`,
+  ])),
 );
 
 // --- Inquiries -----------------------------------------------------------------------

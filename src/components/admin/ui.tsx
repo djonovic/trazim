@@ -139,6 +139,7 @@ export const ACTIONS: Record<string, string> = {
   "review.hidden": "Sakrivena recenzija",
   "review.removed": "Uklonjena recenzija",
   "review.restore": "Vraćena recenzija",
+  "review.photo_removed": "Uklonjena fotografija uz recenziju",
   "report.resolved": "Prijava riješena",
   "report.dismissed": "Prijava odbačena",
   "sponsorship.create": "Dodato sponzorstvo",

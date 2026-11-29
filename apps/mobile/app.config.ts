@@ -76,6 +76,12 @@ const config: ExpoConfig = {
         imageWidth: 240,
       },
     ],
+    [
+      "expo-image-picker",
+      {
+        photosPermission: "Tražim adds photos you choose to a review.",
+      },
+    ],
   ],
   experiments: {
     typedRoutes: false,

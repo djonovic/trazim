@@ -213,6 +213,7 @@ export default async function EditBusinessPage({
       createdAt: r.created_at,
       author: shortName(r.profiles?.full_name),
       reply: r.reply_body,
+      photos: r.review_photos.map((p) => ({ id: p.id, url: p.url })),
     })),
   };
 

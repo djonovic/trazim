@@ -11,6 +11,7 @@ import {
 import { useNavTitle } from "@/chrome";
 import { haptic } from "@/haptics";
 import { useI18n } from "@/i18n";
+import { PhotoStrip } from "@/photo-strip";
 import { colors } from "@/theme";
 import { Body, Button, Card, Field, Loading, Notice, Stars, T } from "@/ui";
 
@@ -129,6 +130,11 @@ function ReviewCard({
         <T style={{ color: colors.muted, fontSize: 13 }}>{t("reviewHidden")}</T>
       ) : null}
       {review.body ? <T style={{ lineHeight: 22 }}>{review.body}</T> : null}
+      <PhotoStrip
+        uris={review.photos}
+        label={(n) => t("reviewPhoto", { n })}
+        closeLabel={t("closePhoto")}
+      />
       {review.reply && !editing ? (
         <View style={{ gap: 8 }}>
           <T weight="bold">{t("yourReply")}</T>

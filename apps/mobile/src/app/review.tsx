@@ -1,11 +1,21 @@
 import AsyncStorage from "@react-native-async-storage/async-storage";
+import { REVIEW_PHOTO_LIMIT, dropQuery } from "@trazim/shared";
+import { Image } from "expo-image";
+import * as ImagePicker from "expo-image-picker";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { useEffect, useState } from "react";
 import { Pressable, ScrollView, View } from "react-native";
 import { useAuth } from "@/auth";
-import { ownReview, removeReview, saveReview } from "@/data";
+import {
+  deleteReviewPhoto,
+  ownReview,
+  removeReview,
+  saveReview,
+  uploadReviewPhotos,
+} from "@/data";
 import { useNavTitle } from "@/chrome";
 import { useI18n, type MessageKey } from "@/i18n";
+import { prepareReviewPhoto } from "@/prepare-photo";
 import { colors } from "@/theme";
 import { Button, Field, Notice, T } from "@/ui";
 
@@ -13,6 +23,8 @@ const NEXT_KEY = "trazim.auth.next";
 const RATES: MessageKey[] = ["rate1", "rate2", "rate3", "rate4", "rate5"];
 
 type Draft = { rating: number; body: string; savedAt: number };
+type ExistingPhoto = { id: string; url: string };
+type Picked = { uri: string };
 
 export default function ReviewScreen() {
   const params = useLocalSearchParams<{
@@ -31,12 +43,15 @@ export default function ReviewScreen() {
   const [name, setName] = useState("");
   const [needsName, setNeedsName] = useState(false);
   const [existingId, setExistingId] = useState<string | null>(null);
+  const [existing, setExisting] = useState<ExistingPhoto[]>([]);
+  const [picked, setPicked] = useState<Picked[]>([]);
   const [notice, setNotice] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [done, setDone] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
   const own = Boolean(userId && params.ownerId && userId === params.ownerId);
   const draftKey = `trazim.review.${businessId}`;
+  const room = REVIEW_PHOTO_LIMIT - existing.length - picked.length;
 
   useEffect(() => {
     if (!ready || !userId || !businessId || own) return;
@@ -48,6 +63,7 @@ export default function ReviewScreen() {
           setExistingId(row.review.id);
           setRating(row.review.rating);
           setBody(row.review.body);
+          setExisting(row.review.photos);
           return;
         }
         const raw = await AsyncStorage.getItem(draftKey);
@@ -60,6 +76,23 @@ export default function ReviewScreen() {
       })
       .catch(() => {});
   }, [ready, userId, businessId, own, draftKey, t]);
+
+  async function pickPhotos() {
+    if (room <= 0) return;
+    const result = await ImagePicker.launchImageLibraryAsync({
+      mediaTypes: ["images"],
+      allowsMultipleSelection: true,
+      selectionLimit: room,
+      quality: 1,
+    });
+    if (result.canceled) return;
+    setPicked((list) =>
+      [...list, ...result.assets.map((asset) => ({ uri: asset.uri }))].slice(
+        0,
+        REVIEW_PHOTO_LIMIT - existing.length,
+      ),
+    );
+  }
 
   async function submit() {
     setError(null);
@@ -87,8 +120,8 @@ export default function ReviewScreen() {
       existingId,
       needsName,
     });
-    setPending(false);
     if (!result.ok) {
+      setPending(false);
       setError(
         result.error === "limit"
           ? t("errReviewLimit")
@@ -98,7 +131,27 @@ export default function ReviewScreen() {
       );
       return;
     }
+    setExistingId(result.reviewId);
+    let failed = 0;
+    if (picked.length) {
+      const prepared = [];
+      for (const file of picked) {
+        const image = await prepareReviewPhoto(file);
+        if (image) prepared.push(image);
+      }
+      const uploaded = await uploadReviewPhotos(result.reviewId, prepared);
+      failed = picked.length - uploaded.saved;
+      const row = await ownReview(businessId, userId).catch(() => null);
+      if (row?.review) setExisting(row.review.photos);
+      setPicked([]);
+    }
+    setPending(false);
     await AsyncStorage.removeItem(draftKey);
+    if (params.slug) dropQuery(`profile:${params.slug}`);
+    if (failed) {
+      setError(t("photosFailed", { failed, total: picked.length }));
+      return;
+    }
     setDone(t("thanks"));
   }
 
@@ -170,6 +223,78 @@ export default function ReviewScreen() {
                 paddingTop: 12,
               }}
             />
+            <View style={{ gap: 8 }}>
+              <T>{t("photosLabel")}</T>
+              {userId ? (
+                <View
+                  style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}
+                >
+                  {existing.map((photo) => (
+                    <View key={photo.id} style={{ width: 88, gap: 4 }}>
+                      <Image
+                        source={{ uri: photo.url }}
+                        style={{ width: 88, height: 88, borderRadius: 12 }}
+                        contentFit="cover"
+                      />
+                      <Pressable
+                        accessibilityRole="button"
+                        accessibilityLabel={t("removePhoto")}
+                        onPress={async () => {
+                          const ok = await deleteReviewPhoto(photo.id);
+                          if (!ok) return setError(t("errGeneric"));
+                          setExisting((list) =>
+                            list.filter((item) => item.id !== photo.id),
+                          );
+                        }}
+                      >
+                        <T style={{ color: colors.danger, fontSize: 12 }}>
+                          {t("removePhoto")}
+                        </T>
+                      </Pressable>
+                    </View>
+                  ))}
+                  {picked.map((file, index) => (
+                    <View
+                      key={`${file.uri}-${index}`}
+                      style={{ width: 88, gap: 4 }}
+                    >
+                      <Image
+                        source={{ uri: file.uri }}
+                        style={{ width: 88, height: 88, borderRadius: 12 }}
+                        contentFit="cover"
+                      />
+                      <Pressable
+                        accessibilityRole="button"
+                        accessibilityLabel={t("removePhoto")}
+                        onPress={() =>
+                          setPicked((list) =>
+                            list.filter((_, i) => i !== index),
+                          )
+                        }
+                      >
+                        <T style={{ color: colors.danger, fontSize: 12 }}>
+                          {t("removePhoto")}
+                        </T>
+                      </Pressable>
+                    </View>
+                  ))}
+                </View>
+              ) : (
+                <T style={{ color: colors.muted, fontSize: 13 }}>
+                  {t("photosAfterLogin")}
+                </T>
+              )}
+              {userId && room > 0 ? (
+                <Button
+                  label={t("addPhotos")}
+                  tone="ghost"
+                  onPress={pickPhotos}
+                />
+              ) : null}
+              <T style={{ color: colors.muted, fontSize: 13, lineHeight: 18 }}>
+                {t("photosHint")}
+              </T>
+            </View>
             {needsName || !userId ? (
               <Field
                 label={t("yourName")}

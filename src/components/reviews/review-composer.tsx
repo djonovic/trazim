@@ -1,5 +1,10 @@
 "use client";
 
+import {
+  REVIEW_PHOTO_BUCKET,
+  REVIEW_PHOTO_LIMIT,
+  signedReviewPhotoUrls,
+} from "@trazim/shared";
 import { ImagePlus, Loader2, PenLine, Star, X } from "lucide-react";
 import { useTranslations } from "next-intl";
 import {
@@ -26,7 +31,11 @@ import {
 } from "@/components/ui/dialog";
 import { Link, useRouter } from "@/i18n/navigation";
 import { createClient } from "@/lib/supabase/client";
-import { discardUploads, uploadPhotos } from "@/lib/upload-photos";
+import {
+  discardUploads,
+  isReviewImage,
+  uploadPhotos,
+} from "@/lib/upload-photos";
 import { cn } from "@/lib/utils";
 
 type Draft = { rating: number; body: string; savedAt: number };
@@ -37,9 +46,8 @@ type Own = {
   photos: { id: string; url: string }[];
 };
 
-const MAX_PHOTOS = 4;
 const reviewPhotoUrl = (path: string) =>
-  `${supabaseUrl}/storage/v1/object/public/review-photos/${path}`;
+  `${supabaseUrl}/storage/v1/object/public/${REVIEW_PHOTO_BUCKET}/${path}`;
 
 // localStorage, not sessionStorage: the email sign-in link opens a new tab.
 const draftKey = (businessId: string) => `trazim.review.${businessId}`;
@@ -162,15 +170,27 @@ export function ReviewComposer({
         .eq("id", user.id)
         .maybeSingle(),
     ]);
+    const rows = review
+      ? [...review.review_photos].sort((a, b) => a.sort_order - b.sort_order)
+      : [];
+    const urls = await signedReviewPhotoUrls(
+      (paths, expiresIn) =>
+        supabase.storage
+          .from(REVIEW_PHOTO_BUCKET)
+          .createSignedUrls(paths, expiresIn),
+      rows.map((p) => p.storage_path),
+      reviewPhotoUrl,
+    );
     return {
       review: review
         ? {
             id: review.id,
             rating: review.rating,
             body: review.body,
-            photos: [...review.review_photos]
-              .sort((a, b) => a.sort_order - b.sort_order)
-              .map((p) => ({ id: p.id, url: reviewPhotoUrl(p.storage_path) })),
+            photos: rows.map((p) => ({
+              id: p.id,
+              url: urls.get(p.storage_path) ?? reviewPhotoUrl(p.storage_path),
+            })),
           }
         : null,
       needsName: !profile?.full_name?.trim(),
@@ -261,7 +281,7 @@ export function ReviewComposer({
           res.reviewId,
           files,
           (d, total) => setProgress(t("uploading", { done: d, total })),
-          "review-photos",
+          REVIEW_PHOTO_BUCKET,
         );
         setProgress(null);
         const added = uploaded.length
@@ -269,7 +289,7 @@ export function ReviewComposer({
           : ({ ok: true } as const);
         const failed = files.length - uploaded.length;
         if (!added.ok) {
-          await discardUploads(uploaded, "review-photos");
+          await discardUploads(uploaded, REVIEW_PHOTO_BUCKET);
           photoError =
             added.error === "photos" ? t("errors.photos") : t("errors.generic");
         } else {
@@ -419,7 +439,8 @@ export function ReviewComposer({
                       </button>
                     </li>
                   ))}
-                  {(own?.photos.length ?? 0) + files.length < MAX_PHOTOS && (
+                  {(own?.photos.length ?? 0) + files.length <
+                    REVIEW_PHOTO_LIMIT && (
                     <li>
                       <button
                         type="button"
@@ -435,14 +456,19 @@ export function ReviewComposer({
                 <input
                   ref={fileInput}
                   type="file"
-                  accept="image/*"
+                  accept="image/jpeg,image/png,image/webp,image/heic,image/heif,.jpg,.jpeg,.png,.webp,.heic,.heif"
                   multiple
                   hidden
                   onChange={(e) => {
                     const room =
-                      MAX_PHOTOS - (own?.photos.length ?? 0) - files.length;
+                      REVIEW_PHOTO_LIMIT -
+                      (own?.photos.length ?? 0) -
+                      files.length;
                     const picked = [...(e.target.files ?? [])].slice(0, room);
-                    setFiles((list) => [...list, ...picked]);
+                    const accepted = picked.filter(isReviewImage);
+                    if (picked.length && !accepted.length)
+                      setError(t("errors.photoType"));
+                    setFiles((list) => [...list, ...accepted]);
                     e.target.value = "";
                   }}
                 />

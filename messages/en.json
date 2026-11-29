@@ -527,14 +527,15 @@
       "limit": "Too many reviews today. Try again tomorrow.",
       "name": "Enter your name (at least 2 letters).",
       "generic": "Something went wrong. Please try again.",
-      "photos": "Up to 4 photos per review.",
-      "photosFailed": "Your review is saved, but {failed} of {total} photos couldn't be uploaded. Try JPG or PNG."
+      "photos": "Up to 5 photos per review.",
+      "photoType": "Add a JPG, PNG, WEBP or HEIC file.",
+      "photosFailed": "Your review is saved, but {failed} of {total} photos couldn't be uploaded. Try JPG, PNG or WEBP."
     },
-    "photosLabel": "Photos (optional, up to 4)",
+    "photosLabel": "Photos (optional, up to 5)",
     "addPhotos": "Add photos",
     "removePhoto": "Remove photo",
     "uploading": "Uploading photos {done}/{total}…",
-    "photosHint": "Photos of the finished job help others the most."
+    "photosHint": "Photos of the finished job help others the most. JPG, PNG, WEBP or HEIC, up to 5 MB each."
   },
   "Report": {
     "button": "Report",

@@ -7,6 +7,7 @@ import {
   formatDateTime,
   Pager,
 } from "@/components/admin/ui";
+import { AdminReviewPhotos } from "@/components/admin/review-photos";
 import { Stars } from "@/components/business/review-list";
 import { Link } from "@/i18n/navigation";
 import type { Locale } from "@/i18n/routing";
@@ -80,6 +81,7 @@ export default async function AdminReviews({
               {r.body && (
                 <p className="text-[15px] whitespace-pre-line">{r.body}</p>
               )}
+              <AdminReviewPhotos photos={r.photos} />
               {r.reply_body && (
                 <p className="ml-4 rounded-xl bg-muted p-3 text-sm text-muted-foreground">
                   <span className="font-semibold text-foreground">
