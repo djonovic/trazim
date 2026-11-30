@@ -80,6 +80,9 @@ export async function SiteFooter() {
           <Link href="/uslovi-placanja" className="hover:text-foreground">
             {t("paymentTerms")}
           </Link>
+          <Link href="/preuzmi/android" className="hover:text-foreground">
+            {t("downloadAndroid")}
+          </Link>
         </div>
       </div>
     </footer>

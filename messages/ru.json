@@ -259,7 +259,8 @@
     "cookies": "Политика cookie",
     "paymentTerms": "Условия оплаты",
     "copyright": "© {year} Tražim",
-    "howWeRank": "Как мы ранжируем"
+    "howWeRank": "Как мы ранжируем",
+    "downloadAndroid": "Скачать приложение для Android"
   },
   "NotFound": {
     "title": "Страница не найдена",
