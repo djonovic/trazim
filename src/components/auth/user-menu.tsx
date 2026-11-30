@@ -9,6 +9,7 @@ import {
 } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useEffect, useMemo, useRef, useState } from "react";
+import { accountLabel } from "@trazim/shared";
 import { Link } from "@/i18n/navigation";
 import { createClient } from "@/lib/supabase/client";
 import { useAuth } from "./auth-provider";
@@ -59,9 +60,10 @@ export function UserMenu() {
     );
   }
 
+  const label = accountLabel(user.email);
   const name = (user.user_metadata.full_name ??
     user.user_metadata.name ??
-    user.email ??
+    label ??
     "?") as string;
 
   return (
@@ -83,7 +85,7 @@ export function UserMenu() {
           className="absolute right-0 mt-2 w-56 rounded-xl border bg-white p-1.5 shadow-lg"
         >
           <p className="truncate px-3 py-2 text-xs text-muted-foreground">
-            {user.email}
+            {label}
           </p>
           <Link
             href="/moj-nalog"

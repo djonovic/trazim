@@ -4,6 +4,7 @@ import { notFound } from "next/navigation";
 import { setRequestLocale } from "next-intl/server";
 import { moderateBusiness, setSponsorshipStatus } from "@/app/actions/admin";
 import { ActionButton } from "@/components/admin/action-button";
+import { PaymentLinkControls } from "@/components/admin/payment-link-controls";
 import {
   ACTIONS,
   Badge,
@@ -70,7 +71,9 @@ export default async function AdminBusiness({
     ],
     [
       "Vlasnik",
-      [b.owner?.full_name, b.ownerEmail].filter(Boolean).join(" · ") || "—",
+      [b.owner?.full_name, b.owner?.username ?? b.ownerEmail]
+        .filter(Boolean)
+        .join(" · ") || "—",
     ],
     ["Kreiran", formatDateTime(b.created_at)],
     ["Pregledan", b.moderated_at ? formatDateTime(b.moderated_at) : "—"],
@@ -144,6 +147,11 @@ export default async function AdminBusiness({
             />
           </>
         )}
+      </section>
+
+      <section className="space-y-2 rounded-2xl border bg-white p-4">
+        <h2 className="font-bold">Link za plaćanje</h2>
+        <PaymentLinkControls businessId={b.id} />
       </section>
 
       <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_320px]">

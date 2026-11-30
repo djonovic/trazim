@@ -1,5 +1,6 @@
 import "server-only";
 import { mkdir, writeFile } from "node:fs/promises";
+import { isUsernameEmail } from "@trazim/shared";
 
 const FROM = "Tražim <obavjestenja@trazim.me>";
 
@@ -22,6 +23,10 @@ export function willSendMail() {
  * development and dropped in production. Never throws.
  */
 export async function deliverEmail(message: OutboundMail): Promise<boolean> {
+  if (isUsernameEmail(message.to)) {
+    console.error("refusing mail to a username account");
+    return false;
+  }
   const key = process.env.RESEND_API_KEY;
   if (!key) {
     if (process.env.NODE_ENV === "production") return false;

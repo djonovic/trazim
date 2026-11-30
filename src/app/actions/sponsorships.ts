@@ -1,22 +1,18 @@
 "use server";
 
-import { getTranslations } from "next-intl/server";
+import { revalidateTag } from "next/cache";
 import { z } from "zod";
 import { getPathname } from "@/i18n/navigation";
 import type { Locale } from "@/i18n/routing";
-import { tr } from "@/lib/i18n-fields";
-import { absoluteUrl } from "@/lib/seo/metadata";
 import { siteUrl } from "@/lib/env";
-import { countOverlappingSponsorships } from "@/lib/sponsorship-capacity";
 import {
   placementFields,
-  sponsorChargeCents,
-  sponsorSlotLimit,
-  sponsorshipWindow,
   SPONSOR_SCOPES,
   SPONSOR_TERMS,
 } from "@/lib/sponsorship-pricing";
-import { getStripe, paymentsEnabled } from "@/lib/stripe/config";
+import { getStripe } from "@/lib/stripe/config";
+import { createSponsorshipCheckoutSession } from "@/lib/stripe/sponsorship-checkout";
+import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
 
 type Result = { ok: true; url: string } | { ok: false; error: string };
@@ -31,24 +27,12 @@ const schema = z.object({
   locale: z.enum(["sr-Latn-ME", "en", "ru"]),
 });
 
-function integrationIdentifier() {
-  const alphabet = "abcdefghijklmnopqrstuvwxyz";
-  let suffix = "";
-  for (let i = 0; i < 8; i++) {
-    suffix += alphabet[Math.floor(Math.random() * alphabet.length)];
-  }
-  return `trazim_sponsor_${suffix}`;
-}
-
-/** Stripe Checkout for one sponsored placement. The webhook writes the row. */
+/** Stripe Checkout for one sponsored subscription. The webhook writes the row. */
 export async function startSponsorshipCheckout(
   input: unknown,
 ): Promise<Result> {
   const parsed = schema.safeParse(input);
   if (!parsed.success) return fail("placement");
-  if (!paymentsEnabled()) return fail("payments_off");
-  const stripe = getStripe();
-  if (!stripe) return fail("payments_off");
 
   const v = parsed.data;
   const fields = placementFields(v.scope, v.serviceId, v.cityId);
@@ -78,103 +62,78 @@ export async function startSponsorshipCheckout(
   if (fields.cityId && !cityIds.has(fields.cityId)) return fail("placement");
 
   const locale = v.locale as Locale;
-  let serviceName: string | null = null;
-  let cityName: string | null = null;
-  if (fields.serviceId) {
-    const { data: service } = await supabase
-      .from("services")
-      .select("name_me, name_en, name_ru")
-      .eq("id", fields.serviceId)
-      .maybeSingle();
-    if (!service) return fail("placement");
-    serviceName = tr(service, "name", locale);
-  }
-  if (fields.cityId) {
-    const { data: city } = await supabase
-      .from("cities")
-      .select("name_me, name_en, name_ru")
-      .eq("id", fields.cityId)
-      .maybeSingle();
-    if (!city) return fail("placement");
-    cityName = tr(city, "name", locale);
-  }
-
-  const window = sponsorshipWindow(v.term);
-  const taken = await countOverlappingSponsorships({
-    scope: v.scope,
-    serviceId: fields.serviceId,
-    cityId: fields.cityId,
-    startsAt: window.startsAt,
-    endsAt: window.endsAt,
-  });
-  if (taken == null) return fail("generic");
-  if (taken >= sponsorSlotLimit(v.scope)) return fail("full");
-
-  const held = await countOverlappingSponsorships({
-    scope: v.scope,
-    serviceId: fields.serviceId,
-    cityId: fields.cityId,
-    startsAt: window.startsAt,
-    endsAt: window.endsAt,
-    businessId: business.id,
-  });
-  if (held == null) return fail("generic");
-  if (held > 0) return fail("held");
-
-  const t = await getTranslations({ locale, namespace: "Sponsor" });
-  const where = [t(`scopes.${v.scope}`), serviceName, cityName]
-    .filter(Boolean)
-    .join(" · ");
   const panel = getPathname({ locale, href: "/panel" });
   const origin = siteUrl.replace(/\/$/, "");
-  const termsUrl = absoluteUrl(
-    getPathname({ locale, href: "/uslovi-placanja" }),
-  );
+  return createSponsorshipCheckoutSession({
+    businessId: business.id,
+    scope: v.scope,
+    serviceId: fields.serviceId,
+    cityId: fields.cityId,
+    term: v.term,
+    locale,
+    customerEmail: auth.user.email ?? null,
+    successUrl: `${origin}${panel}?sponsorship=paid`,
+    cancelUrl: `${origin}${panel}?sponsorship=cancelled`,
+  });
+}
+
+type CancelResult = { ok: true } | { ok: false; error: string };
+
+/**
+ * Stop the next charge. The placement stays until the period already paid
+ * for ends; Stripe then sends customer.subscription.deleted.
+ */
+export async function cancelSponsorshipSubscription(
+  id: string,
+): Promise<CancelResult> {
+  if (!z.uuid().safeParse(id).success) return { ok: false, error: "auth" };
+
+  const supabase = await createClient();
+  const { data: auth } = await supabase.auth.getUser();
+  if (!auth.user) return { ok: false, error: "auth" };
+
+  const { data: row } = await supabase
+    .from("sponsorships")
+    .select("id, stripe_subscription_id, cancel_at_period_end, status")
+    .eq("id", id)
+    .maybeSingle();
+  if (!row?.stripe_subscription_id) return { ok: false, error: "auth" };
+  if (row.cancel_at_period_end || row.status === "cancelled") {
+    return { ok: true };
+  }
+
+  const stripe = getStripe();
+  if (!stripe) return { ok: false, error: "payments_off" };
 
   try {
-    const session = await stripe.checkout.sessions.create({
-      mode: "payment",
-      client_reference_id: business.id,
-      ...(auth.user.email ? { customer_email: auth.user.email } : {}),
-      metadata: {
-        business_id: business.id,
-        scope: v.scope,
-        service_id: fields.serviceId ? String(fields.serviceId) : "",
-        city_id: fields.cityId ? String(fields.cityId) : "",
-        term: v.term,
-      },
-      line_items: [
-        {
-          quantity: 1,
-          price_data: {
-            currency: "eur",
-            unit_amount: sponsorChargeCents(v.scope, v.term),
-            product_data: {
-              name: t("checkoutName", {
-                where,
-                term: t(v.term === "year" ? "yearShort" : "monthShort"),
-              }).slice(0, 250),
-              description: t("checkoutDescription").slice(0, 500),
-            },
-          },
-        },
-      ],
-      success_url: `${origin}${panel}?sponsorship=paid`,
-      cancel_url: `${origin}${panel}?sponsorship=cancelled`,
-      custom_text: {
-        submit: {
-          message: t("checkoutTerms", { url: termsUrl }).slice(0, 1200),
-        },
-      },
-      integration_identifier: integrationIdentifier(),
+    await stripe.subscriptions.update(row.stripe_subscription_id, {
+      cancel_at_period_end: true,
     });
-    if (!session.url) return fail("generic");
-    return { ok: true, url: session.url };
   } catch (e) {
     console.error(
-      "checkout session failed",
+      "sponsorship cancel failed",
       e instanceof Error ? e.message : "error",
     );
-    return fail("generic");
+    return { ok: false, error: "generic" };
   }
+
+  const { error } = await createAdminClient()
+    .from("sponsorships")
+    .update({ cancel_at_period_end: true })
+    .eq("id", row.id);
+  if (error) {
+    console.error("sponsorship cancel flag failed", error.message);
+    return { ok: false, error: "generic" };
+  }
+
+  try {
+    revalidateTag("sponsorships", { expire: 0 });
+    revalidateTag("businesses", { expire: 0 });
+  } catch (e) {
+    console.error(
+      "sponsorship revalidate failed",
+      e instanceof Error ? e.message : "error",
+    );
+  }
+  return { ok: true };
 }

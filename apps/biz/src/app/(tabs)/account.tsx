@@ -1,4 +1,5 @@
 import AsyncStorage from "@react-native-async-storage/async-storage";
+import { accountLabel, passwordLoginEmail } from "@trazim/shared";
 import { useState } from "react";
 import { ScrollView, View } from "react-native";
 import { emailRedirectTo, signInWithGoogle } from "@/auth-link";
@@ -23,9 +24,16 @@ export default function AccountScreen() {
   const { t } = useI18n();
   const { email: signedIn, userId } = useAuth();
   const [email, setEmail] = useState("");
+  const [identifier, setIdentifier] = useState("");
+  const [password, setPassword] = useState("");
+  const [nextPassword, setNextPassword] = useState("");
+  const [confirmPassword, setConfirmPassword] = useState("");
   const [sentTo, setSentTo] = useState<string | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [busy, setBusy] = useState<"google" | "email" | null>(null);
+  const [busy, setBusy] = useState<"google" | "email" | "password" | null>(
+    null,
+  );
 
   async function send() {
     const value = email.trim();
@@ -55,6 +63,64 @@ export default function AccountScreen() {
     setSentTo(value);
   }
 
+  async function passwordSignIn() {
+    const loginEmail = passwordLoginEmail(identifier);
+    if (!loginEmail || !password) {
+      setError(
+        identifier.includes("@") ? t("invalidEmail") : t("wrongPassword"),
+      );
+      return;
+    }
+    if (!supabase) {
+      setError(t("notConfigured"));
+      return;
+    }
+    setBusy("password");
+    setError(null);
+    const { error: authError } = await supabase.auth.signInWithPassword({
+      email: loginEmail,
+      password,
+    });
+    setBusy(null);
+    if (authError) {
+      setError(
+        authError.status === 429 ? t("rateLimited") : t("wrongPassword"),
+      );
+      return;
+    }
+    haptic("success");
+  }
+
+  async function changePassword() {
+    if (nextPassword.length < 8) {
+      setError(t("passwordShort"));
+      return;
+    }
+    if (nextPassword !== confirmPassword) {
+      setError(t("passwordMismatch"));
+      return;
+    }
+    if (!supabase) {
+      setError(t("notConfigured"));
+      return;
+    }
+    setBusy("password");
+    setError(null);
+    setNotice(null);
+    const { error: authError } = await supabase.auth.updateUser({
+      password: nextPassword,
+    });
+    setBusy(null);
+    if (authError) {
+      setError(t("authError"));
+      return;
+    }
+    setNextPassword("");
+    setConfirmPassword("");
+    setNotice(t("passwordChanged"));
+    haptic("success");
+  }
+
   async function google() {
     if (!supabase) {
       setError(t("notConfigured"));
@@ -77,13 +143,42 @@ export default function AccountScreen() {
 
   if (userId) {
     return (
-      <View style={{ flex: 1, padding: 20, gap: 16 }}>
+      <ScrollView
+        contentContainerStyle={{ padding: 20, gap: 16, paddingBottom: 28 }}
+        keyboardShouldPersistTaps="handled"
+      >
         <T weight="extra" style={{ fontSize: 28 }}>
           {t("tabAccount")}
         </T>
-        <T style={{ color: colors.muted, lineHeight: 22 }}>{signedIn}</T>
+        <T style={{ color: colors.muted, lineHeight: 22 }}>
+          {accountLabel(signedIn)}
+        </T>
+        <Field
+          label={t("newPassword")}
+          value={nextPassword}
+          onChangeText={setNextPassword}
+          secureTextEntry
+          autoCapitalize="none"
+          autoComplete="new-password"
+        />
+        <Field
+          label={t("confirmPassword")}
+          value={confirmPassword}
+          onChangeText={setConfirmPassword}
+          secureTextEntry
+          autoCapitalize="none"
+          autoComplete="new-password"
+        />
+        {notice ? <Notice text={notice} tone="ok" /> : null}
+        {error ? <Notice text={error} /> : null}
+        <Button
+          label={t("changePassword")}
+          onPress={changePassword}
+          disabled={busy != null}
+          pending={busy === "password"}
+        />
         <Button label={t("logout")} tone="ghost" onPress={() => signOut()} />
-      </View>
+      </ScrollView>
     );
   }
 
@@ -137,6 +232,29 @@ export default function AccountScreen() {
             onPress={send}
             disabled={busy != null}
             pending={busy === "email"}
+          />
+          <OrDivider label={t("or")} />
+          <Field
+            label={t("identifierLabel")}
+            value={identifier}
+            placeholder={t("identifierPh")}
+            onChangeText={setIdentifier}
+            autoCapitalize="none"
+            autoComplete="username"
+          />
+          <Field
+            label={t("passwordLabel")}
+            value={password}
+            onChangeText={setPassword}
+            secureTextEntry
+            autoCapitalize="none"
+            autoComplete="current-password"
+          />
+          <Button
+            label={t("signInPassword")}
+            onPress={passwordSignIn}
+            disabled={busy != null}
+            pending={busy === "password"}
           />
           <T style={{ color: colors.muted, fontSize: 12, lineHeight: 18 }}>
             {t("terms")}

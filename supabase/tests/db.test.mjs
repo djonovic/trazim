@@ -684,6 +684,43 @@ check(
       ),
     )),
 );
+await as("authenticated", admin, () =>
+  db.query(
+    `insert into sponsorships (business_id, scope, ends_at, stripe_subscription_id, stripe_customer_id)
+     values ($1, 'home', now() + interval '40 days', 'sub_test_once', 'cus_test_once')`,
+    [biz],
+  ),
+);
+check(
+  "one stripe subscription is one sponsorship",
+  await fails(
+    as("authenticated", admin, () =>
+      db.query(
+        `insert into sponsorships (business_id, scope, city_id, ends_at, stripe_subscription_id)
+         values ($1, 'city', $2, now() + interval '40 days', 'sub_test_once')`,
+        [biz, pg],
+      ),
+    ),
+  ),
+);
+check(
+  "a bad subscription id is rejected",
+  await fails(
+    db.query(
+      `insert into sponsorships (business_id, scope, ends_at, stripe_subscription_id)
+       values ($1, 'home', now() + interval '5 days', 'not-a-sub')`,
+      [biz],
+    ),
+  ),
+);
+check(
+  "a new subscription is set to keep renewing",
+  (
+    await db.query(
+      `select cancel_at_period_end from sponsorships where stripe_subscription_id = 'sub_test_once'`,
+    )
+  ).rows[0].cancel_at_period_end === false,
+);
 check(
   "owner still can't insert a paid sponsorship",
   await fails(
@@ -2535,9 +2572,10 @@ const ownerReplyId = (
 ).id;
 const toSeeker = (
   await as("service_role", null, () =>
-    db.query(`select recipient_id, for_business, tokens from message_push($1)`, [
-      ownerReplyId,
-    ]),
+    db.query(
+      `select recipient_id, for_business, tokens from message_push($1)`,
+      [ownerReplyId],
+    ),
   )
 ).rows;
 check(
@@ -2563,10 +2601,7 @@ const stillThere = await one(
   `select user_id from device_push_tokens where token=$1`,
   [bizToken],
 );
-check(
-  "someone else can't remove a push token",
-  stillThere.user_id === owner,
-);
+check("someone else can't remove a push token", stillThere.user_id === owner);
 await as("authenticated", owner, () =>
   db.query(`select unregister_device_push_token($1)`, [bizToken]),
 );
@@ -2586,8 +2621,135 @@ check(
 
 function sameTokens(value, expected) {
   const list = Array.isArray(value) ? value : [];
-  return list.length === expected.length && expected.every((t) => list.includes(t));
+  return (
+    list.length === expected.length && expected.every((t) => list.includes(t))
+  );
 }
+
+const synth = (
+  await one(
+    `insert into auth.users (email) values ('synth@korisnik.trazim.me') returning id`,
+  )
+).id;
+const normal = (
+  await one(
+    `insert into auth.users (email) values ('normal-mail@example.com') returning id`,
+  )
+).id;
+check(
+  "bad username is rejected",
+  await fails(
+    db.query(`update profiles set username='No' where id=$1`, [synth]),
+  ),
+);
+await db.query(`update profiles set username='ana-vodo' where id=$1`, [synth]);
+check(
+  "owner can't rename the login",
+  await fails(
+    as("authenticated", synth, () =>
+      db.query(`update profiles set username='ana-druga' where id=$1`, [synth]),
+    ),
+  ),
+);
+await as("authenticated", admin, () =>
+  db.query(`update profiles set username='ana-admin' where id=$1`, [synth]),
+);
+check(
+  "admin can set a username",
+  (await one(`select username from profiles where id=$1`, [synth])).username ===
+    "ana-admin",
+);
+check(
+  "usernames are unique",
+  await fails(
+    db.query(`update profiles set username='ana-admin' where id=$1`, [normal]),
+  ),
+);
+
+const synthBiz = (
+  await one(
+    `insert into businesses (owner_id, slug, name, city_id, status, moderated_at)
+     values ($1, 'ana-synth', 'Ana synth', $2, 'active', now()) returning id`,
+    [synth, pg],
+  )
+).id;
+const normalBiz = (
+  await one(
+    `insert into businesses (owner_id, slug, name, city_id, status, moderated_at)
+     values ($1, 'normal-mail', 'Normal mail', $2, 'active', now()) returning id`,
+    [normal, pg],
+  )
+).id;
+await db.query(
+  `insert into business_services (business_id, service_id, is_primary) values
+     ($1, $3, true), ($2, $3, true)`,
+  [synthBiz, normalBiz, plumber],
+);
+const synthInquiry = (
+  await one(
+    `insert into inquiries (user_id, service_id, city_id, body, phone, status)
+     values ($1, $2, $3, 'Treba vodoinstalater za sudoperu danas.', '+38267111999', 'approved')
+     returning id`,
+    [customer, plumber, pg],
+  )
+).id;
+const mailed = (
+  await as("service_role", null, () =>
+    db.query(`select owner_email from inquiry_mail_recipients($1)`, [
+      synthInquiry,
+    ]),
+  )
+).rows.map((r) => r.owner_email);
+check(
+  "username account is left out of inquiry mail",
+  mailed.includes("normal-mail@example.com") &&
+    !mailed.includes("synth@korisnik.trazim.me"),
+);
+
+const payToken = "a".repeat(43);
+await as("authenticated", admin, () =>
+  db.query(
+    `insert into payment_links (token, business_id, scope, term, service_id, created_by)
+     values ($1, $2, 'service', 'month', $3, $4)`,
+    [payToken, synthBiz, plumber, admin],
+  ),
+);
+check(
+  "anon can't read payment links",
+  await fails(
+    as("anon", null, () => db.query(`select token from payment_links`)),
+  ),
+);
+check(
+  "the owner can't read payment links",
+  (
+    await as("authenticated", synth, () =>
+      db.query(`select token from payment_links`),
+    )
+  ).rows.length === 0,
+);
+check(
+  "admin can read the payment link",
+  (
+    await as("authenticated", admin, () =>
+      db.query(`select token from payment_links where business_id=$1`, [
+        synthBiz,
+      ]),
+    )
+  ).rows[0]?.token === payToken,
+);
+check(
+  "payment token has to be 43 unguessable characters",
+  await fails(
+    as("authenticated", admin, () =>
+      db.query(
+        `insert into payment_links (token, business_id, scope, term, city_id)
+         values ('short', $1, 'city', 'year', $2)`,
+        [synthBiz, pg],
+      ),
+    ),
+  ),
+);
 
 console.log(failures ? `\n${failures} FAILED` : "\nAll checks passed");
 process.exit(failures ? 1 : 0);

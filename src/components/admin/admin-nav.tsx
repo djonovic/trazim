@@ -6,6 +6,7 @@ import { cn } from "@/lib/utils";
 const ITEMS = [
   { href: "/admin", label: "Pregled" },
   { href: "/admin/profili", label: "Profili" },
+  { href: "/admin/novi", label: "Novi biznis" },
   { href: "/admin/prijave", label: "Prijave" },
   { href: "/admin/recenzije", label: "Recenzije" },
   { href: "/admin/upiti", label: "Upiti" },

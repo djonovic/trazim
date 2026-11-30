@@ -15,7 +15,7 @@ export function monthlySponsorEur(scope: SponsorScope) {
   return scope === "home" ? SPONSOR_PRICES.home : SPONSOR_PRICES.other;
 }
 
-/** EUR cents charged once. A year is 12 months of placement, billed as SPONSOR_YEAR_MONTHS. */
+/** EUR cents for one billing period. A year is interval `year` at SPONSOR_YEAR_MONTHS times the monthly price. */
 export function sponsorChargeCents(scope: SponsorScope, term: SponsorTerm) {
   const monthly = monthlySponsorEur(scope);
   const eur = term === "year" ? monthly * SPONSOR_YEAR_MONTHS : monthly;

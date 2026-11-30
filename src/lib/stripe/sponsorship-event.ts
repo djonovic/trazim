@@ -28,11 +28,15 @@ export type SponsorshipInsert = {
   ends_at: string;
   status: "active";
   payment_ref: string;
+  stripe_subscription_id: string;
+  stripe_customer_id: string;
 };
 
 export type FulfillmentPlan =
   | { action: "skip"; reason: string }
-  | { action: "insert"; row: SponsorshipInsert };
+  | { action: "insert"; row: SponsorshipInsert }
+  | { action: "extend"; subscriptionId: string; endsAt: string }
+  | { action: "end"; subscriptionId: string };
 
 const PAID_EVENTS = new Set([
   "checkout.session.completed",
@@ -45,66 +49,179 @@ function parseId(raw: string): number | null | "bad" {
   return Number(raw);
 }
 
+function stripeId(value: unknown): string | null {
+  if (typeof value === "string" && value.length > 0) return value;
+  if (
+    value &&
+    typeof value === "object" &&
+    "id" in value &&
+    typeof value.id === "string"
+  ) {
+    return value.id;
+  }
+  return null;
+}
+
+function blockedLive(id: string) {
+  return id.includes("_live_") && !liveStripeKeysAllowed();
+}
+
+function placementFromMeta(metadata: Stripe.Metadata | null | undefined) {
+  const parsed = metaSchema.safeParse(metadata ?? {});
+  if (!parsed.success) return null;
+  const serviceId = parseId(parsed.data.service_id);
+  const cityId = parseId(parsed.data.city_id);
+  if (serviceId === "bad" || cityId === "bad") return null;
+  const fields = placementFields(parsed.data.scope, serviceId, cityId);
+  if (!fields) return null;
+  return { ...parsed.data, ...fields, term: parsed.data.term as SponsorTerm };
+}
+
 /** What the webhook should do with one signed Stripe event. No I/O. */
 export function planFromStripeEvent(
   event: Stripe.Event,
   now = new Date(),
 ): FulfillmentPlan {
-  if (event.data.object.object !== "checkout.session") {
-    return { action: "skip", reason: "ignored" };
+  const object = event.data.object;
+  if (object.object === "checkout.session") {
+    return planCheckout(event.type, object, now);
   }
-  const session = event.data.object;
-  if (event.type === "checkout.session.async_payment_failed") {
+  if (object.object === "invoice") return planInvoice(event.type, object);
+  if (object.object === "subscription") {
+    return planSubscription(event.type, object);
+  }
+  return { action: "skip", reason: "ignored" };
+}
+
+function planCheckout(
+  type: string,
+  session: Stripe.Checkout.Session,
+  now: Date,
+): FulfillmentPlan {
+  if (type === "checkout.session.async_payment_failed") {
     return { action: "skip", reason: "failed" };
   }
-  if (!PAID_EVENTS.has(event.type)) {
-    return { action: "skip", reason: "ignored" };
-  }
-  // Preview, dev, and local ignore live sessions even if a live event is signed.
-  if (session.id.includes("_live_") && !liveStripeKeysAllowed()) {
-    return { action: "skip", reason: "live" };
-  }
+  if (!PAID_EVENTS.has(type)) return { action: "skip", reason: "ignored" };
   if (!session.id.startsWith("cs_")) {
     return { action: "skip", reason: "session" };
+  }
+  const subscriptionId = stripeId(session.subscription);
+  const customerId = stripeId(session.customer);
+  if (
+    blockedLive(session.id) ||
+    (subscriptionId != null && blockedLive(subscriptionId)) ||
+    (customerId != null && blockedLive(customerId))
+  ) {
+    return { action: "skip", reason: "live" };
   }
   if (session.payment_status !== "paid") {
     return { action: "skip", reason: "unpaid" };
   }
-  if (session.mode !== "payment") {
+  if (session.mode !== "subscription") {
     return { action: "skip", reason: "mode" };
   }
   if (session.currency !== "eur") {
     return { action: "skip", reason: "currency" };
   }
-
-  const parsed = metaSchema.safeParse(session.metadata ?? {});
-  if (!parsed.success) return { action: "skip", reason: "metadata" };
-
-  const serviceId = parseId(parsed.data.service_id);
-  const cityId = parseId(parsed.data.city_id);
-  if (serviceId === "bad" || cityId === "bad") {
-    return { action: "skip", reason: "metadata" };
+  if (!subscriptionId?.startsWith("sub_")) {
+    return { action: "skip", reason: "subscription" };
   }
-  const fields = placementFields(parsed.data.scope, serviceId, cityId);
-  if (!fields) return { action: "skip", reason: "metadata" };
+  if (!customerId?.startsWith("cus_")) {
+    return { action: "skip", reason: "customer" };
+  }
 
-  const term: SponsorTerm = parsed.data.term;
-  if (session.amount_total !== sponsorChargeCents(parsed.data.scope, term)) {
+  const placement = placementFromMeta(session.metadata);
+  if (!placement) return { action: "skip", reason: "metadata" };
+  if (
+    session.amount_total !== sponsorChargeCents(placement.scope, placement.term)
+  ) {
     return { action: "skip", reason: "amount" };
   }
 
-  const window = sponsorshipWindow(term, now);
+  const window = sponsorshipWindow(placement.term, now);
   return {
     action: "insert",
     row: {
-      business_id: parsed.data.business_id,
-      scope: parsed.data.scope,
-      service_id: fields.serviceId,
-      city_id: fields.cityId,
+      business_id: placement.business_id,
+      scope: placement.scope,
+      service_id: placement.serviceId,
+      city_id: placement.cityId,
       starts_at: window.startsAt,
       ends_at: window.endsAt,
       status: "active",
       payment_ref: session.id,
+      stripe_subscription_id: subscriptionId,
+      stripe_customer_id: customerId,
     },
   };
+}
+
+function planInvoice(type: string, invoice: Stripe.Invoice): FulfillmentPlan {
+  if (type === "invoice.payment_failed") {
+    return { action: "skip", reason: "failed" };
+  }
+  if (type !== "invoice.paid") return { action: "skip", reason: "ignored" };
+
+  const details = invoice.parent?.subscription_details;
+  const subscriptionId = stripeId(details?.subscription);
+  if (!invoice.id.startsWith("in_")) {
+    return { action: "skip", reason: "invoice" };
+  }
+  if (!subscriptionId?.startsWith("sub_")) {
+    return { action: "skip", reason: "subscription" };
+  }
+  if (blockedLive(invoice.id) || blockedLive(subscriptionId)) {
+    return { action: "skip", reason: "live" };
+  }
+  // The checkout session already opened the first period.
+  if (invoice.billing_reason === "subscription_create") {
+    return { action: "skip", reason: "initial" };
+  }
+  if (invoice.billing_reason !== "subscription_cycle") {
+    return { action: "skip", reason: "ignored" };
+  }
+  if (invoice.currency !== "eur") {
+    return { action: "skip", reason: "currency" };
+  }
+  if (invoice.status !== "paid") {
+    return { action: "skip", reason: "unpaid" };
+  }
+
+  const placement = placementFromMeta(details?.metadata);
+  if (!placement) return { action: "skip", reason: "metadata" };
+  if (
+    invoice.amount_paid !== sponsorChargeCents(placement.scope, placement.term)
+  ) {
+    return { action: "skip", reason: "amount" };
+  }
+
+  const ends = invoicePeriodEnd(invoice);
+  if (!ends) return { action: "skip", reason: "period" };
+  return { action: "extend", subscriptionId, endsAt: ends };
+}
+
+function invoicePeriodEnd(invoice: Stripe.Invoice): string | null {
+  let end = 0;
+  for (const line of invoice.lines?.data ?? []) {
+    const value = line.period?.end;
+    if (typeof value === "number" && value > end) end = value;
+  }
+  if (end < 1_000_000_000) return null;
+  return new Date(end * 1000).toISOString();
+}
+
+function planSubscription(
+  type: string,
+  subscription: Stripe.Subscription,
+): FulfillmentPlan {
+  if (type !== "customer.subscription.deleted") {
+    return { action: "skip", reason: "ignored" };
+  }
+  if (!subscription.id.startsWith("sub_")) {
+    return { action: "skip", reason: "subscription" };
+  }
+  if (blockedLive(subscription.id)) {
+    return { action: "skip", reason: "live" };
+  }
+  return { action: "end", subscriptionId: subscription.id };
 }

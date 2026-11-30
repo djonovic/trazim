@@ -1,5 +1,6 @@
 "use client";
 
+import { passwordLoginEmail } from "@trazim/shared";
 import { Loader2, Mail } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { useState } from "react";
@@ -41,7 +42,11 @@ export function LoginForm({ next }: { next: string }) {
   const t = useTranslations("Auth");
   const locale = useLocale() as Locale;
   const [email, setEmail] = useState("");
-  const [pending, setPending] = useState<Provider | "email" | null>(null);
+  const [identifier, setIdentifier] = useState("");
+  const [password, setPassword] = useState("");
+  const [pending, setPending] = useState<
+    Provider | "email" | "password" | null
+  >(null);
   const [sentTo, setSentTo] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
@@ -86,6 +91,27 @@ export function LoginForm({ next }: { next: string }) {
       return;
     }
     setSentTo(value);
+  }
+
+  async function passwordSignIn(e: React.FormEvent) {
+    e.preventDefault();
+    const loginEmail = passwordLoginEmail(identifier);
+    if (!loginEmail || !password) {
+      setError(t("invalidIdentifier"));
+      return;
+    }
+    setPending("password");
+    setError(null);
+    const { error } = await createClient().auth.signInWithPassword({
+      email: loginEmail,
+      password,
+    });
+    setPending(null);
+    if (error) {
+      setError(error.status === 429 ? t("rateLimited") : t("wrongPassword"));
+      return;
+    }
+    window.location.assign(next);
   }
 
   if (sentTo) {
@@ -161,6 +187,50 @@ export function LoginForm({ next }: { next: string }) {
             <Loader2 className="size-5 animate-spin" aria-hidden />
           )}
           {t("sendLink")}
+        </button>
+      </form>
+
+      <div className="flex items-center gap-3 text-xs text-muted-foreground uppercase">
+        <span className="h-px flex-1 bg-border" />
+        {t("or")}
+        <span className="h-px flex-1 bg-border" />
+      </div>
+
+      <form onSubmit={passwordSignIn} className="space-y-3" noValidate>
+        <p className="text-sm font-semibold">{t("passwordTitle")}</p>
+        <label className="block space-y-1.5">
+          <span className="text-sm font-medium">{t("identifier")}</span>
+          <input
+            type="text"
+            autoCapitalize="none"
+            autoCorrect="off"
+            spellCheck={false}
+            autoComplete="username"
+            value={identifier}
+            onChange={(e) => setIdentifier(e.target.value)}
+            placeholder={t("identifierPlaceholder")}
+            className="h-12 w-full rounded-xl border bg-white px-4 text-base outline-none focus:border-primary"
+          />
+        </label>
+        <label className="block space-y-1.5">
+          <span className="text-sm font-medium">{t("password")}</span>
+          <input
+            type="password"
+            autoComplete="current-password"
+            value={password}
+            onChange={(e) => setPassword(e.target.value)}
+            className="h-12 w-full rounded-xl border bg-white px-4 text-base outline-none focus:border-primary"
+          />
+        </label>
+        <button
+          type="submit"
+          disabled={pending != null}
+          className="flex h-12 w-full items-center justify-center gap-2 rounded-xl bg-primary font-semibold text-primary-foreground hover:bg-primary/90 disabled:opacity-60"
+        >
+          {pending === "password" && (
+            <Loader2 className="size-5 animate-spin" aria-hidden />
+          )}
+          {t("signInPassword")}
         </button>
       </form>
 

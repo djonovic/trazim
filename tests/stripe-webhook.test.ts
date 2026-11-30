@@ -20,16 +20,52 @@ function session(overrides: Record<string, unknown> = {}) {
   return {
     id: "cs_test_abc123",
     object: "checkout.session",
-    mode: "payment",
+    mode: "subscription",
     payment_status: "paid",
     currency: "eur",
     amount_total: sponsorChargeCents("service_city", "month"),
+    subscription: "sub_test_abc",
+    customer: "cus_test_abc",
     metadata: {
       business_id: businessId,
       scope: "service_city",
       service_id: "12",
       city_id: "3",
       term: "month",
+    },
+    ...overrides,
+  };
+}
+
+function invoice(overrides: Record<string, unknown> = {}) {
+  return {
+    id: "in_test_renew",
+    object: "invoice",
+    status: "paid",
+    currency: "eur",
+    amount_paid: sponsorChargeCents("service_city", "month"),
+    billing_reason: "subscription_cycle",
+    parent: {
+      type: "subscription_details",
+      subscription_details: {
+        subscription: "sub_test_abc",
+        metadata: {
+          business_id: businessId,
+          scope: "service_city",
+          service_id: "12",
+          city_id: "3",
+          term: "month",
+        },
+      },
+    },
+    lines: {
+      data: [
+        {
+          period: {
+            end: Date.parse("2026-05-15T10:00:00.000Z") / 1000,
+          },
+        },
+      ],
     },
     ...overrides,
   };
@@ -181,6 +217,8 @@ check(
     paid.row.service_id === 12 &&
     paid.row.city_id === 3 &&
     paid.row.payment_ref === "cs_test_abc123" &&
+    paid.row.stripe_subscription_id === "sub_test_abc" &&
+    paid.row.stripe_customer_id === "cus_test_abc" &&
     paid.row.status === "active" &&
     paid.row.ends_at === "2026-04-15T10:00:00.000Z",
 );
@@ -203,7 +241,7 @@ const year = planFromStripeEvent(
   now,
 );
 check(
-  "prepaid year is 12 months at the home price",
+  "yearly subscription is 12 months at the home price",
   year.action === "insert" &&
     year.row.scope === "home" &&
     year.row.service_id === null &&
@@ -327,6 +365,82 @@ withEnv({ VERCEL_ENV: "production" }, () => {
   check(
     "production activates a paid live checkout session",
     live.action === "insert" && live.row.payment_ref === "cs_live_abc",
+  );
+});
+
+check(
+  "a one-time payment session does not activate",
+  outcome(
+    planFromStripeEvent(
+      signed("checkout.session.completed", session({ mode: "payment" })),
+      now,
+    ),
+  ) === "mode",
+);
+
+const renewal = planFromStripeEvent(signed("invoice.paid", invoice()), now);
+check(
+  "a renewal invoice extends the sponsorship to the paid period",
+  renewal.action === "extend" &&
+    renewal.subscriptionId === "sub_test_abc" &&
+    renewal.endsAt === "2026-05-15T10:00:00.000Z",
+);
+
+check(
+  "the first invoice does not extend the period checkout already opened",
+  outcome(
+    planFromStripeEvent(
+      signed(
+        "invoice.paid",
+        invoice({ billing_reason: "subscription_create" }),
+      ),
+      now,
+    ),
+  ) === "initial",
+);
+
+check(
+  "a failed renewal invoice does not extend",
+  outcome(
+    planFromStripeEvent(
+      signed("invoice.payment_failed", invoice({ status: "open" })),
+      now,
+    ),
+  ) === "failed",
+);
+
+check(
+  "a renewal with the wrong amount does not extend",
+  outcome(
+    planFromStripeEvent(
+      signed("invoice.paid", invoice({ amount_paid: 100 })),
+      now,
+    ),
+  ) === "amount",
+);
+
+const ended = planFromStripeEvent(
+  signed("customer.subscription.deleted", {
+    id: "sub_test_abc",
+    object: "subscription",
+    status: "canceled",
+  }),
+  now,
+);
+check(
+  "a deleted subscription ends the sponsorship",
+  ended.action === "end" && ended.subscriptionId === "sub_test_abc",
+);
+
+withEnv({ VERCEL_ENV: undefined }, () => {
+  check(
+    "a live renewal invoice does not extend outside production",
+    outcome(
+      planFromStripeEvent(
+        signed("invoice.paid", invoice({ id: "in_live_renew" })),
+        now,
+      ),
+    ) === "live",
   );
 });
 
