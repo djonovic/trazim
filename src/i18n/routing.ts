@@ -103,6 +103,7 @@ export const routing = defineRouting({
       ru: "/otpisatsya/[token]",
     },
     "/panel": "/panel",
+    "/panel/lozinka": "/panel/lozinka",
     "/panel/novi": {
       "sr-Latn-ME": "/panel/novi",
       en: "/panel/new",
@@ -111,6 +112,7 @@ export const routing = defineRouting({
     "/panel/[id]": "/panel/[id]",
     // Internal tool, Montenegrin only; same path in every locale.
     "/admin": "/admin",
+    "/admin/novi": "/admin/novi",
     "/admin/profili": "/admin/profili",
     "/admin/profili/[id]": "/admin/profili/[id]",
     "/admin/recenzije": "/admin/recenzije",
@@ -118,6 +120,8 @@ export const routing = defineRouting({
     "/admin/upiti": "/admin/upiti",
     "/admin/sponzorstva": "/admin/sponzorstva",
     "/admin/baneri": "/admin/baneri",
+    "/plati/[token]": "/plati/[token]",
+    "/plati/hvala": "/plati/hvala",
   },
 });
 

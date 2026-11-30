@@ -22,6 +22,9 @@ const PRIVATE_ROUTES = [
 const disallow = [
   "/api/",
   "/r/",
+  "/plati/",
+  "/en/plati/",
+  "/ru/plati/",
   ...routing.locales.flatMap((locale) =>
     PRIVATE_ROUTES.flatMap((href) => {
       const path = getPathname({ locale, href });

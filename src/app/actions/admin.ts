@@ -2,17 +2,31 @@
 
 import { updateTag } from "next/cache";
 import { z } from "zod";
+import {
+  normalizePhone,
+  USERNAME_EMAIL_DOMAIN,
+  USERNAME_RE,
+} from "@trazim/shared";
 import { revalidateJobBoard } from "@/lib/queries/inquiries";
 import { pingIndexNow, profilePaths } from "@/lib/seo/indexnow";
+import { getPathname } from "@/i18n/navigation";
+import { siteUrl } from "@/lib/env";
+import { ensurePaymentLink, PAYMENT_SCOPES } from "@/lib/payments/payment-link";
 import { countOverlappingSponsorships } from "@/lib/sponsorship-capacity";
-import { sponsorSlotLimit } from "@/lib/sponsorship-pricing";
+import { SPONSOR_TERMS, sponsorSlotLimit } from "@/lib/sponsorship-pricing";
+import { slugify } from "@/lib/slug";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
 import type { TablesInsert, TablesUpdate } from "@/lib/supabase/database.types";
+import {
+  generatePassword,
+  sponsorshipPayLabel,
+  welcomeSms,
+} from "@/lib/username-account";
 
 export type AdminResult = { ok: true } | { ok: false; error: string };
 
-const fail = (error: string): AdminResult => ({ ok: false, error });
+const fail = (error: string) => ({ ok: false as const, error });
 
 /**
  * The admin's own session: RLS (is_admin) checks every write a second time,
@@ -548,4 +562,250 @@ export async function setBannerStatus(
   });
   updateTag("banners");
   return { ok: true };
+}
+
+async function uniqueBusinessSlug(base: string) {
+  const { data } = await createAdminClient()
+    .from("businesses")
+    .select("slug")
+    .like("slug", `${base}%`);
+  const taken = new Set((data ?? []).map((r) => r.slug));
+  if (!taken.has(base)) return base;
+  for (let i = 2; i < 1000; i++) {
+    if (!taken.has(`${base}-${i}`)) return `${base}-${i}`;
+  }
+  return `${base}-${Date.now().toString(36)}`;
+}
+
+async function availableUsername(wanted: string, allowSuffix: boolean) {
+  const { data } = await createAdminClient()
+    .from("profiles")
+    .select("username")
+    .like("username", `${wanted}%`);
+  const taken = new Set(
+    (data ?? []).map((r) => r.username).filter((v): v is string => Boolean(v)),
+  );
+  if (!taken.has(wanted)) return wanted;
+  if (!allowSuffix) return null;
+  for (let i = 2; i < 100; i++) {
+    const suffix = `-${i}`;
+    const next = `${wanted.slice(0, 32 - suffix.length).replace(/-+$/, "")}${suffix}`;
+    if (USERNAME_RE.test(next) && !taken.has(next)) return next;
+  }
+  return null;
+}
+
+const ownedBusinessSchema = z.object({
+  name: z.string().trim().min(2).max(80),
+  serviceId: z.number().int().positive(),
+  cityId: z.number().int().positive(),
+  address: z.string().trim().min(3).max(200),
+  phone: z.string().trim().min(6).max(40),
+  description: z.string().trim().max(1500).optional(),
+  username: z.string().trim().toLowerCase().regex(USERNAME_RE, "username"),
+  keepUsername: z.boolean(),
+  scope: z.enum(PAYMENT_SCOPES),
+  term: z.enum(SPONSOR_TERMS),
+});
+
+export type OwnedBusinessInput = z.input<typeof ownedBusinessSchema>;
+
+export type OwnedBusinessResult =
+  | {
+      ok: true;
+      businessId: string;
+      username: string;
+      password: string;
+      sms: string;
+      paymentUrl: string | null;
+    }
+  | { ok: false; error: string };
+
+/**
+ * Creates an approved business and a username login for its owner.
+ * The password is returned once and is not stored or written to the audit log.
+ */
+export async function createOwnedBusiness(
+  input: OwnedBusinessInput,
+): Promise<OwnedBusinessResult> {
+  const parsed = ownedBusinessSchema.safeParse(input);
+  if (!parsed.success) {
+    const code = parsed.error.issues[0]?.message;
+    return fail(code === "username" ? "username" : "invalid");
+  }
+  const admin = await adminSession();
+  if (!admin) return fail("auth");
+  const v = parsed.data;
+  const phone = normalizePhone(v.phone);
+  if (!phone) return fail("phone");
+
+  const db = createAdminClient();
+  const [{ data: city }, { data: service }] = await Promise.all([
+    db.from("cities").select("slug").eq("id", v.cityId).maybeSingle(),
+    db.from("services").select("id").eq("id", v.serviceId).maybeSingle(),
+  ]);
+  if (!city) return fail("city");
+  if (!service) return fail("service");
+
+  const username = await availableUsername(v.username, !v.keepUsername);
+  if (!username) return fail("username");
+
+  const password = generatePassword();
+  const email = `${username}@${USERNAME_EMAIL_DOMAIN}`;
+  const { data: created, error: userError } = await db.auth.admin.createUser({
+    email,
+    password,
+    email_confirm: true,
+    user_metadata: { full_name: v.name, username },
+  });
+  if (userError || !created.user) {
+    console.error("createOwnedBusiness user", userError?.message);
+    const taken = /already|exists|duplicate/i.test(userError?.message ?? "");
+    return fail(taken ? "username" : "generic");
+  }
+  const userId = created.user.id;
+
+  const rollback = async () => {
+    const { error } = await db.auth.admin.deleteUser(userId);
+    if (error) console.error("createOwnedBusiness rollback", error.message);
+  };
+
+  const { error: profileError } = await db
+    .from("profiles")
+    .update({
+      username,
+      full_name: v.name,
+      email_new_inquiries: false,
+      email_inquiry_replies: false,
+      email_messages: false,
+    })
+    .eq("id", userId);
+  if (profileError) {
+    console.error("createOwnedBusiness profile", profileError.message);
+    await rollback();
+    return fail(profileError.code === "23505" ? "username" : "generic");
+  }
+
+  const nameSlug = slugify(v.name).slice(0, 50).replace(/-+$/, "") || "biznis";
+  const base = nameSlug.endsWith(city.slug)
+    ? nameSlug
+    : `${nameSlug}-${city.slug}`;
+  const description = v.description?.trim() ? v.description.trim() : null;
+
+  let businessId: string | null = null;
+  let slug = "";
+  for (let attempt = 0; attempt < 2 && !businessId; attempt++) {
+    slug = await uniqueBusinessSlug(base);
+    const { data, error } = await db
+      .from("businesses")
+      .insert({
+        owner_id: userId,
+        slug,
+        name: v.name,
+        description,
+        phone,
+        address: v.address,
+        city_id: v.cityId,
+        status: "active",
+        moderated_at: new Date().toISOString(),
+      })
+      .select("id")
+      .single();
+    if (error?.code === "23505") continue;
+    if (error || !data) {
+      console.error("createOwnedBusiness business", error?.message);
+      await rollback();
+      return fail("generic");
+    }
+    businessId = data.id;
+  }
+  if (!businessId) {
+    await rollback();
+    return fail("generic");
+  }
+
+  const { error: serviceError } = await db.from("business_services").insert({
+    business_id: businessId,
+    service_id: v.serviceId,
+    is_primary: true,
+  });
+  if (serviceError) {
+    console.error("createOwnedBusiness service", serviceError.message);
+    await db.from("businesses").delete().eq("id", businessId);
+    await rollback();
+    return fail("generic");
+  }
+
+  const link = await ensurePaymentLink({
+    businessId,
+    scope: v.scope,
+    term: v.term,
+    createdBy: admin.adminId,
+  });
+  const paymentUrl = link.ok ? link.url : null;
+  const loginUrl = `${siteUrl.replace(/\/$/, "")}${getPathname({
+    locale: "sr-Latn-ME",
+    href: "/prijava",
+  })}`;
+  const payLabel = sponsorshipPayLabel(v.scope, v.term);
+
+  await admin.log({
+    action: "business.create_for_owner",
+    business_id: businessId,
+    note: username,
+  });
+  if (link.ok) {
+    await admin.log({
+      action: "payment_link.create",
+      business_id: businessId,
+      note: `${v.scope} ${v.term}`,
+    });
+  }
+  refreshPublic();
+  pingIndexNow(profilePaths(slug));
+
+  return {
+    ok: true,
+    businessId,
+    username,
+    password,
+    paymentUrl,
+    sms: welcomeSms({
+      name: v.name,
+      loginUrl,
+      username,
+      password,
+      payLabel,
+      payUrl: paymentUrl,
+    }),
+  };
+}
+
+const paymentLinkSchema = z.object({
+  businessId: z.uuid(),
+  scope: z.enum(PAYMENT_SCOPES),
+  term: z.enum(SPONSOR_TERMS),
+});
+
+/** Copies a Checkout URL for a business that already exists. */
+export async function copyPaymentLink(
+  input: z.input<typeof paymentLinkSchema>,
+): Promise<{ ok: true; url: string } | { ok: false; error: string }> {
+  const parsed = paymentLinkSchema.safeParse(input);
+  if (!parsed.success) return fail("invalid");
+  const admin = await adminSession();
+  if (!admin) return fail("auth");
+  const link = await ensurePaymentLink({
+    businessId: parsed.data.businessId,
+    scope: parsed.data.scope,
+    term: parsed.data.term,
+    createdBy: admin.adminId,
+  });
+  if (!link.ok) return link;
+  await admin.log({
+    action: "payment_link.create",
+    business_id: parsed.data.businessId,
+    note: `${parsed.data.scope} ${parsed.data.term}`,
+  });
+  return { ok: true, url: link.url };
 }

@@ -63,7 +63,7 @@ export default async function PanelPage({
       supabase
         .from("profiles")
         .select(
-          "email_new_inquiries, email_messages, push_new_inquiries, push_messages",
+          "username, email_new_inquiries, email_messages, push_new_inquiries, push_messages",
         )
         .eq("id", user.id)
         .maybeSingle(),
@@ -86,7 +86,7 @@ export default async function PanelPage({
         supabase
           .from("sponsorships")
           .select(
-            "id, business_id, scope, service_id, city_id, starts_at, ends_at, status",
+            "id, business_id, scope, service_id, city_id, starts_at, ends_at, status, stripe_subscription_id, cancel_at_period_end",
           )
           .in("business_id", businessIds)
           .order("starts_at", { ascending: false }),
@@ -125,7 +125,17 @@ export default async function PanelPage({
         </p>
       )}
       <header className="flex flex-wrap items-center justify-between gap-4">
-        <h1 className="text-3xl font-extrabold tracking-tight">{t("title")}</h1>
+        <div className="space-y-1">
+          <h1 className="text-3xl font-extrabold tracking-tight">
+            {t("title")}
+          </h1>
+          <Link
+            href="/panel/lozinka"
+            className="text-sm font-semibold text-primary hover:underline"
+          >
+            {t("changePassword")}
+          </Link>
+        </div>
         <Link
           href="/panel/novi"
           className="inline-flex h-11 items-center gap-2 rounded-full bg-primary px-5 font-semibold text-primary-foreground"
@@ -136,20 +146,30 @@ export default async function PanelPage({
       </header>
 
       <section className="space-y-4 rounded-2xl border bg-white p-5">
-        <h2 className="text-xl font-bold">{t("emailTitle")}</h2>
-        <EmailPrefToggle
-          field="email_new_inquiries"
-          initial={prefs?.email_new_inquiries ?? true}
-          label={t("emailInquiries")}
-          hint={t("emailInquiriesHint")}
-        />
-        <EmailPrefToggle
-          field="email_messages"
-          initial={prefs?.email_messages ?? true}
-          label={tm("emailMessages")}
-          hint={tm("emailMessagesHint")}
-        />
-        <h2 className="pt-2 text-xl font-bold">{t("pushTitle")}</h2>
+        {!prefs?.username && (
+          <>
+            <h2 className="text-xl font-bold">{t("emailTitle")}</h2>
+            <EmailPrefToggle
+              field="email_new_inquiries"
+              initial={prefs?.email_new_inquiries ?? true}
+              label={t("emailInquiries")}
+              hint={t("emailInquiriesHint")}
+            />
+            <EmailPrefToggle
+              field="email_messages"
+              initial={prefs?.email_messages ?? true}
+              label={tm("emailMessages")}
+              hint={tm("emailMessagesHint")}
+            />
+          </>
+        )}
+        <h2
+          className={
+            prefs?.username ? "text-xl font-bold" : "pt-2 text-xl font-bold"
+          }
+        >
+          {t("pushTitle")}
+        </h2>
         <EmailPrefToggle
           field="push_new_inquiries"
           initial={prefs?.push_new_inquiries ?? true}
@@ -299,6 +319,8 @@ export default async function PanelPage({
                       startsAt: s.starts_at,
                       endsAt: s.ends_at,
                     }),
+                    canCancel: s.stripe_subscription_id != null,
+                    cancelAtPeriodEnd: s.cancel_at_period_end,
                   }))}
               />
             </li>

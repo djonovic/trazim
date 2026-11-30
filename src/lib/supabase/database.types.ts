@@ -918,6 +918,71 @@ export type Database = {
           },
         ];
       };
+      payment_links: {
+        Row: {
+          business_id: string;
+          city_id: number | null;
+          created_at: string;
+          created_by: string | null;
+          id: string;
+          scope: string;
+          service_id: number | null;
+          term: string;
+          token: string;
+        };
+        Insert: {
+          business_id: string;
+          city_id?: number | null;
+          created_at?: string;
+          created_by?: string | null;
+          id?: string;
+          scope: string;
+          service_id?: number | null;
+          term: string;
+          token: string;
+        };
+        Update: {
+          business_id?: string;
+          city_id?: number | null;
+          created_at?: string;
+          created_by?: string | null;
+          id?: string;
+          scope?: string;
+          service_id?: number | null;
+          term?: string;
+          token?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "payment_links_business_id_fkey";
+            columns: ["business_id"];
+            isOneToOne: false;
+            referencedRelation: "businesses";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "payment_links_city_id_fkey";
+            columns: ["city_id"];
+            isOneToOne: false;
+            referencedRelation: "cities";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "payment_links_created_by_fkey";
+            columns: ["created_by"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "payment_links_service_id_fkey";
+            columns: ["service_id"];
+            isOneToOne: false;
+            referencedRelation: "services";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       price_list_items: {
         Row: {
           business_id: string;
@@ -1004,6 +1069,7 @@ export type Database = {
           push_new_inquiries: boolean;
           role: Database["public"]["Enums"]["user_role"];
           updated_at: string;
+          username: string | null;
         };
         Insert: {
           created_at?: string;
@@ -1019,6 +1085,7 @@ export type Database = {
           push_new_inquiries?: boolean;
           role?: Database["public"]["Enums"]["user_role"];
           updated_at?: string;
+          username?: string | null;
         };
         Update: {
           created_at?: string;
@@ -1034,6 +1101,7 @@ export type Database = {
           push_new_inquiries?: boolean;
           role?: Database["public"]["Enums"]["user_role"];
           updated_at?: string;
+          username?: string | null;
         };
         Relationships: [];
       };
@@ -1436,6 +1504,7 @@ export type Database = {
       sponsorships: {
         Row: {
           business_id: string;
+          cancel_at_period_end: boolean;
           city_id: number | null;
           created_at: string;
           ends_at: string;
@@ -1446,9 +1515,12 @@ export type Database = {
           service_id: number | null;
           starts_at: string;
           status: Database["public"]["Enums"]["sponsorship_status"];
+          stripe_customer_id: string | null;
+          stripe_subscription_id: string | null;
         };
         Insert: {
           business_id: string;
+          cancel_at_period_end?: boolean;
           city_id?: number | null;
           created_at?: string;
           ends_at: string;
@@ -1459,9 +1531,12 @@ export type Database = {
           service_id?: number | null;
           starts_at?: string;
           status?: Database["public"]["Enums"]["sponsorship_status"];
+          stripe_customer_id?: string | null;
+          stripe_subscription_id?: string | null;
         };
         Update: {
           business_id?: string;
+          cancel_at_period_end?: boolean;
           city_id?: number | null;
           created_at?: string;
           ends_at?: string;
@@ -1472,6 +1547,8 @@ export type Database = {
           service_id?: number | null;
           starts_at?: string;
           status?: Database["public"]["Enums"]["sponsorship_status"];
+          stripe_customer_id?: string | null;
+          stripe_subscription_id?: string | null;
         };
         Relationships: [
           {

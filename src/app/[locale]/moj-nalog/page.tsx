@@ -54,7 +54,7 @@ export default async function AccountPage({
     supabase
       .from("profiles")
       .select(
-        "full_name, email_inquiry_replies, email_messages, push_inquiry_replies, push_messages",
+        "full_name, username, email_inquiry_replies, email_messages, push_inquiry_replies, push_messages",
       )
       .eq("id", user.id)
       .maybeSingle(),
@@ -108,26 +108,38 @@ export default async function AccountPage({
       <h1 className="text-3xl font-extrabold tracking-tight">{t("title")}</h1>
       <section className="space-y-4 rounded-2xl border bg-white p-6">
         <div>
-          <p className="text-sm text-muted-foreground">{t("email")}</p>
-          <p className="font-medium">{user.email}</p>
+          <p className="text-sm text-muted-foreground">
+            {profile?.username ? t("username") : t("email")}
+          </p>
+          <p className="font-medium">{profile?.username ?? user.email}</p>
         </div>
         <NameForm initial={profile?.full_name ?? ""} />
       </section>
       <section className="space-y-4 rounded-2xl border bg-white p-6">
-        <h2 className="text-xl font-bold">{t("emailTitle")}</h2>
-        <EmailPrefToggle
-          field="email_inquiry_replies"
-          initial={profile?.email_inquiry_replies ?? true}
-          label={t("emailReplies")}
-          hint={t("emailRepliesHint")}
-        />
-        <EmailPrefToggle
-          field="email_messages"
-          initial={profile?.email_messages ?? true}
-          label={tm("emailMessages")}
-          hint={tm("emailMessagesHint")}
-        />
-        <h2 className="pt-2 text-xl font-bold">{t("pushTitle")}</h2>
+        {!profile?.username && (
+          <>
+            <h2 className="text-xl font-bold">{t("emailTitle")}</h2>
+            <EmailPrefToggle
+              field="email_inquiry_replies"
+              initial={profile?.email_inquiry_replies ?? true}
+              label={t("emailReplies")}
+              hint={t("emailRepliesHint")}
+            />
+            <EmailPrefToggle
+              field="email_messages"
+              initial={profile?.email_messages ?? true}
+              label={tm("emailMessages")}
+              hint={tm("emailMessagesHint")}
+            />
+          </>
+        )}
+        <h2
+          className={
+            profile?.username ? "text-xl font-bold" : "pt-2 text-xl font-bold"
+          }
+        >
+          {t("pushTitle")}
+        </h2>
         <EmailPrefToggle
           field="push_inquiry_replies"
           initial={profile?.push_inquiry_replies ?? true}

@@ -1126,8 +1126,8 @@ export const staticPages: Record<StaticSlug, Record<Locale, PageContent>> = {
     "sr-Latn-ME": {
       title: "Uslovi plaćanja",
       description:
-        "Kako se na Tražim plaća sponzorisano mjesto: jednokratno, u eurima, preko Stripe-a.",
-      lead: "Ovi uslovi važe kad biznis plati sponzorisano mjesto. Profil, kontakt, slike i recenzije ostaju besplatni.",
+        "Kako se na Tražim plaća sponzorisano mjesto: pretplata u eurima, preko Stripe-a.",
+      lead: "Ovi uslovi važe kad biznis pretplati sponzorisano mjesto. Profil, kontakt, slike i recenzije ostaju besplatni.",
       blocks: [
         {
           h: "Šta se plaća",
@@ -1138,7 +1138,7 @@ export const staticPages: Record<StaticSlug, Record<Locale, PageContent>> = {
         {
           h: "Cijena i trajanje",
           p: [
-            "Cijene su u eurima i iste su kao na stranici Za biznise. Početna stranica ima svoju cijenu, a ostale pozicije jednu zajedničku. Mjesec traje mjesec dana. Godina traje dvanaest mjeseci, a naplaćuje se kao deset mjeseci. Iznos koji vidiš prije plaćanja je iznos koji se skida. Nema automatskog obnavljanja i nema pretplate.",
+            "Cijene su u eurima i iste su kao na stranici Za biznise. Početna stranica ima svoju cijenu, a ostale pozicije jednu zajedničku. Mjesečna pretplata naplaćuje se svakog mjeseca. Godišnja pretplata traje dvanaest mjeseci i naplaćuje se jednom godišnje, kao deset mjeseci. Iznos koji vidiš prije plaćanja je iznos jednog perioda. Pretplata se obnavlja sama dok je ne otkažeš u panelu. Otkaz važi do kraja već plaćenog perioda.",
           ],
         },
         {
@@ -1150,13 +1150,13 @@ export const staticPages: Record<StaticSlug, Record<Locale, PageContent>> = {
         {
           h: "Kad mjesto krene",
           p: [
-            "Mjesto postaje aktivno kad Stripe potvrdi uplatu i traje do kraja izabranog perioda. Ako je pozicija već popunjena, plaćanje se ne otvara i ništa se ne naplaćuje. Dok profil nije aktivan, ili dok je suspendovan, mjesto se ne prikazuje.",
+            "Mjesto postaje aktivno kad Stripe potvrdi prvu uplatu. Svaka sljedeća uplata produžava period. Ako je pozicija već popunjena, plaćanje se ne otvara i ništa se ne naplaćuje. Dok profil nije aktivan, ili dok je suspendovan, mjesto se ne prikazuje.",
           ],
         },
         {
           h: "Ako nešto ne štima",
           p: [
-            `Ovo nije pretplata, pa nema narednog perioda koji treba otkazati. Plaćeni period traje do kraja. Ako uplata prođe, a mjesto se ne pojavi, piši na ${email} i navedi naziv biznisa i datum uplate. Stripe šalje potvrdu na mejl koji uneseš pri plaćanju. Za račun na ime firme javi se na isti mejl.`,
+            `Pretplatu otkazuješ u panelu dugmetom „Otkaži pretplatu“. Mjesto ostaje do kraja perioda koji je već plaćen, pa se sljedeći ne naplaćuje. Ako kartica ne prođe pri obnavljanju, period se ne produžava. Ako uplata prođe, a mjesto se ne pojavi, piši na ${email} i navedi naziv biznisa i datum uplate. Stripe šalje potvrdu na mejl koji uneseš pri plaćanju. Za račun na ime firme javi se na isti mejl.`,
           ],
         },
         { h: "Kontakt", p: address ? [email, address] : [email] },
@@ -1165,8 +1165,8 @@ export const staticPages: Record<StaticSlug, Record<Locale, PageContent>> = {
     en: {
       title: "Payment terms",
       description:
-        "How a sponsored placement is paid for on Tražim: once, in euros, through Stripe.",
-      lead: "These terms apply when a business pays for a sponsored placement. The profile, contact details, photos and reviews stay free.",
+        "How a sponsored placement is paid for on Tražim: a subscription in euros, through Stripe.",
+      lead: "These terms apply when a business subscribes to a sponsored placement. The profile, contact details, photos and reviews stay free.",
       blocks: [
         {
           h: "What you pay for",
@@ -1177,7 +1177,7 @@ export const staticPages: Record<StaticSlug, Record<Locale, PageContent>> = {
         {
           h: "Price and length",
           p: [
-            "Prices are in euros and match the For business page. The home page has its own price; every other placement shares one. A month lasts one month. A year lasts twelve months and is charged as ten months. The amount you see before paying is the amount charged. It doesn't renew, and it isn't a subscription.",
+            "Prices are in euros and match the For business page. The home page has its own price; every other placement shares one. A monthly subscription is charged every month. A yearly subscription lasts twelve months and is charged once a year, as ten months. The amount you see before paying is the amount of one period. The subscription renews on its own until you cancel it in the panel. Cancellation lasts until the end of the period already paid.",
           ],
         },
         {
@@ -1189,13 +1189,13 @@ export const staticPages: Record<StaticSlug, Record<Locale, PageContent>> = {
         {
           h: "When it starts",
           p: [
-            "The placement becomes active when Stripe confirms the payment and runs until the end of the period you chose. If that spot is already full, checkout doesn't open and nothing is charged. While a profile isn't active, or while it's suspended, the placement isn't shown.",
+            "The placement becomes active when Stripe confirms the first payment. Each later payment extends the period. If that spot is already full, checkout doesn't open and nothing is charged. While a profile isn't active, or while it's suspended, the placement isn't shown.",
           ],
         },
         {
           h: "If something's wrong",
           p: [
-            `This isn't a subscription, so there is no next period to cancel. A paid period runs until it ends. If the payment goes through and the placement doesn't appear, write to ${email} with the business name and the payment date. Stripe sends a receipt to the email you enter at checkout. For an invoice in a company's name, use the same address.`,
+            `Cancel the subscription in the panel with “Cancel subscription”. The placement stays until the end of the period already paid, and the next one is not charged. If the card fails on renewal, the period is not extended. If the payment goes through and the placement doesn't appear, write to ${email} with the business name and the payment date. Stripe sends a receipt to the email you enter at checkout. For an invoice in a company's name, use the same address.`,
           ],
         },
         { h: "Contact", p: address ? [email, address] : [email] },
@@ -1204,8 +1204,8 @@ export const staticPages: Record<StaticSlug, Record<Locale, PageContent>> = {
     ru: {
       title: "Условия оплаты",
       description:
-        "Как на Tražim оплачивается спонсорское место: один раз, в евро, через Stripe.",
-      lead: "Эти условия действуют, когда бизнес платит за спонсорское место. Профиль, контакты, фото и отзывы остаются бесплатными.",
+        "Как на Tražim оплачивается спонсорское место: подписка в евро, через Stripe.",
+      lead: "Эти условия действуют, когда бизнес оформляет подписку на спонсорское место. Профиль, контакты, фото и отзывы остаются бесплатными.",
       blocks: [
         {
           h: "За что плата",
@@ -1216,7 +1216,7 @@ export const staticPages: Record<StaticSlug, Record<Locale, PageContent>> = {
         {
           h: "Цена и срок",
           p: [
-            "Цены в евро и совпадают со страницей «Для бизнеса». У главной своя цена, у остальных мест одна общая. Месяц длится месяц. Год длится двенадцать месяцев и стоит как десять. Сумма, которую вы видите перед оплатой, и есть сумма списания. Автопродления нет, и это не подписка.",
+            "Цены в евро и совпадают со страницей «Для бизнеса». У главной своя цена, у остальных мест одна общая. Месячная подписка списывается каждый месяц. Годовая длится двенадцать месяцев и списывается раз в год, как десять месяцев. Сумма, которую вы видите перед оплатой, — это сумма одного периода. Подписка продлевается сама, пока вы не отмените её в панели. Отмена действует до конца уже оплаченного срока.",
           ],
         },
         {
@@ -1228,13 +1228,13 @@ export const staticPages: Record<StaticSlug, Record<Locale, PageContent>> = {
         {
           h: "Когда место включается",
           p: [
-            "Место становится активным, когда Stripe подтверждает оплату, и действует до конца выбранного срока. Если место уже занято, оплата не открывается и деньги не списываются. Пока профиль не активен или приостановлен, место не показывается.",
+            "Место становится активным, когда Stripe подтверждает первый платёж. Каждый следующий платёж продлевает срок. Если место уже занято, оплата не открывается и деньги не списываются. Пока профиль не активен или приостановлен, место не показывается.",
           ],
         },
         {
           h: "Если что-то не так",
           p: [
-            `Это не подписка, поэтому нет следующего периода, который нужно отменять. Оплаченный срок идёт до конца. Если оплата прошла, а место не появилось, напишите на ${email} и укажите название бизнеса и дату оплаты. Stripe присылает подтверждение на почту, которую вы вводите при оплате. Для счёта на имя компании пишите туда же.`,
+            `Подписку отменяют в панели кнопкой «Отменить подписку». Место остаётся до конца уже оплаченного срока, и следующий не списывается. Если карта не проходит при продлении, срок не продлевается. Если оплата прошла, а место не появилось, напишите на ${email} и укажите название бизнеса и дату оплаты. Stripe присылает подтверждение на почту, которую вы вводите при оплате. Для счёта на имя компании пишите туда же.`,
           ],
         },
         { h: "Контакт", p: address ? [email, address] : [email] },

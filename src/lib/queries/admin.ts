@@ -1,5 +1,9 @@
 import "server-only";
-import { REVIEW_PHOTO_BUCKET, signedReviewPhotoUrls } from "@trazim/shared";
+import {
+  REVIEW_PHOTO_BUCKET,
+  isUsernameEmail,
+  signedReviewPhotoUrls,
+} from "@trazim/shared";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { dbError } from "@/lib/supabase/errors";
 import { photoUrl } from "@/lib/supabase/public";
@@ -94,7 +98,7 @@ export async function getAdminBusiness(id: string) {
     .select(
       `*, business_services(service_id, is_primary), business_cities(city_id),
        business_photos(id, storage_path, is_cover, sort_order),
-       owner:profiles!businesses_owner_id_fkey(id, full_name, created_at)`,
+       owner:profiles!businesses_owner_id_fkey(id, full_name, username, created_at)`,
     )
     .eq("id", id)
     .maybeSingle();
@@ -129,7 +133,9 @@ export async function getAdminBusiness(id: string) {
 
   return {
     ...data,
-    ownerEmail: ownerAuth?.data.user?.email ?? null,
+    ownerEmail: isUsernameEmail(ownerAuth?.data.user?.email)
+      ? null
+      : (ownerAuth?.data.user?.email ?? null),
     photos: [...data.business_photos]
       .sort(
         (a, b) =>

@@ -16,18 +16,18 @@ export const SITE = {
 
 /**
  * Sponsored placements. The home page has its own price; every other
- * placement (service, town, service + town) shares one. EUR for one month,
- * charged once. A year is 12 months of placement billed as SPONSOR_YEAR_MONTHS
- * months, also once — nothing renews. Checkout and the admin form both read
- * these numbers. TODO(before launch): ask the accountant whether prices
- * include VAT.
+ * placement (service, town, service + town) shares one. EUR per month, billed
+ * as a Stripe subscription until the business cancels. A year is 12 months of
+ * placement billed once a year as SPONSOR_YEAR_MONTHS months. Checkout and the
+ * admin form both read these numbers. TODO(before launch): ask the accountant
+ * whether prices include VAT.
  */
 export const SPONSOR_PRICES = {
   home: 19,
   other: 9,
 } as const;
 
-/** Paying for a year up front: 12 months for the price of this many. */
+/** Yearly subscription: 12 months of placement for the price of this many, billed each year. */
 export const SPONSOR_YEAR_MONTHS = 10;
 
 /** Sponsored spots per page (fewer spots = each one is worth more). */

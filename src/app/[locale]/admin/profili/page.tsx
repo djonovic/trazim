@@ -1,6 +1,7 @@
 import { setRequestLocale } from "next-intl/server";
 import { moderateBusiness } from "@/app/actions/admin";
 import { ActionButton } from "@/components/admin/action-button";
+import { PaymentLinkControls } from "@/components/admin/payment-link-controls";
 import {
   FilterTabs,
   formatDate,
@@ -48,7 +49,15 @@ export default async function AdminBusinesses({
   return (
     <div className="space-y-5">
       <header className="flex flex-wrap items-end justify-between gap-4">
-        <h1 className="text-3xl font-extrabold tracking-tight">Profili</h1>
+        <div className="space-y-1">
+          <h1 className="text-3xl font-extrabold tracking-tight">Profili</h1>
+          <Link
+            href="/admin/novi"
+            className="text-sm font-semibold text-primary hover:underline"
+          >
+            Novi biznis
+          </Link>
+        </div>
         <form className="flex gap-2" role="search">
           <input type="hidden" name="filter" value={filter} />
           <input
@@ -95,6 +104,14 @@ export default async function AdminBusinesses({
                 </p>
               </div>
               <StatusBadges status={b.status} moderatedAt={b.moderated_at} />
+              <details className="w-full basis-full text-sm sm:w-auto sm:basis-auto">
+                <summary className="cursor-pointer font-semibold text-primary">
+                  Link za plaćanje
+                </summary>
+                <div className="pt-2">
+                  <PaymentLinkControls businessId={b.id} />
+                </div>
+              </details>
               {b.status === "active" && !b.moderated_at && (
                 <ActionButton
                   action={moderateBusiness.bind(null, b.id, "approve")}

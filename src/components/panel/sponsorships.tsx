@@ -3,7 +3,10 @@
 import { Loader2 } from "lucide-react";
 import { useState, useTransition } from "react";
 import { useTranslations } from "next-intl";
-import { startSponsorshipCheckout } from "@/app/actions/sponsorships";
+import {
+  cancelSponsorshipSubscription,
+  startSponsorshipCheckout,
+} from "@/app/actions/sponsorships";
 import { Link } from "@/i18n/navigation";
 import type { Locale } from "@/i18n/routing";
 import { formatEur } from "@/lib/format";
@@ -23,6 +26,8 @@ export type PanelSponsorship = {
   startsAt: string;
   endsAt: string;
   phase: SponsorshipPhase;
+  canCancel: boolean;
+  cancelAtPeriodEnd: boolean;
 };
 
 const field =
@@ -83,6 +88,9 @@ export function SponsorshipPanel({
   const [term, setTerm] = useState<SponsorTerm>("month");
   const [error, setError] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
+  const [stopped, setStopped] = useState<Record<string, true>>({});
+  const [cancelError, setCancelError] = useState<string | null>(null);
+  const [cancelling, startCancel] = useTransition();
 
   const needsService = scope === "service" || scope === "service_city";
   const needsCity = scope === "city" || scope === "service_city";
@@ -110,6 +118,18 @@ export function SponsorshipPanel({
     });
   }
 
+  function cancel(id: string) {
+    setCancelError(null);
+    startCancel(async () => {
+      const res = await cancelSponsorshipSubscription(id);
+      if (!res.ok) {
+        setCancelError(id);
+        return;
+      }
+      setStopped((prev) => ({ ...prev, [id]: true }));
+    });
+  }
+
   return (
     <section className="space-y-4 border-t pt-4">
       <div>
@@ -127,6 +147,11 @@ export function SponsorshipPanel({
             ]
               .filter(Boolean)
               .join(" · ");
+            const ending = row.cancelAtPeriodEnd || stopped[row.id] === true;
+            const showCancel =
+              row.canCancel &&
+              !ending &&
+              (row.phase === "active" || row.phase === "upcoming");
             return (
               <li
                 key={row.id}
@@ -137,6 +162,26 @@ export function SponsorshipPanel({
                   {t(`phases.${row.phase}`)} · {formatDay(row.startsAt, locale)}{" "}
                   – {formatDay(row.endsAt, locale)}
                 </span>
+                {ending && (
+                  <span className="text-muted-foreground">
+                    {t("cancelPending")}
+                  </span>
+                )}
+                {showCancel && (
+                  <button
+                    type="button"
+                    disabled={cancelling}
+                    onClick={() => cancel(row.id)}
+                    className="font-semibold text-primary hover:underline disabled:opacity-60"
+                  >
+                    {t("cancel")}
+                  </button>
+                )}
+                {cancelError === row.id && (
+                  <span role="alert" className="text-destructive">
+                    {t("cancelError")}
+                  </span>
+                )}
               </li>
             );
           })}

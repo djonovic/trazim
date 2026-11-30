@@ -11,6 +11,7 @@ const SAME_PARAMS = new Set([
   "/gradovi/[city]",
   "/panel/[id]",
   "/admin/profili/[id]",
+  "/plati/[token]",
 ]);
 
 // Fewest params first, so "/kontakt" isn't taken for "/[slug]" and
