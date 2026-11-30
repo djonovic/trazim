@@ -259,7 +259,8 @@
     "cookies": "Cookie policy",
     "paymentTerms": "Payment terms",
     "copyright": "© {year} Tražim",
-    "howWeRank": "How we rank"
+    "howWeRank": "How we rank",
+    "downloadAndroid": "Download the Android app"
   },
   "NotFound": {
     "title": "Page not found",

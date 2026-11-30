@@ -122,6 +122,9 @@ export const routing = defineRouting({
     "/admin/baneri": "/admin/baneri",
     "/plati/[token]": "/plati/[token]",
     "/plati/hvala": "/plati/hvala",
+    // Consumer APK. Same path in every locale; /preuzmi/android is the file.
+    "/preuzmi": "/preuzmi",
+    "/preuzmi/android": "/preuzmi/android",
   },
 });
 
