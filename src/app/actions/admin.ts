@@ -48,19 +48,12 @@ function refreshPublic() {
   updateTag("prices");
 }
 
-const BUSINESS_ACTIONS = [
-  "approve",
-  "verify",
-  "unverify",
-  "reject",
-  "suspend",
-  "restore",
-] as const;
+const BUSINESS_ACTIONS = ["approve", "reject", "suspend", "restore"] as const;
 export type BusinessAction = (typeof BUSINESS_ACTIONS)[number];
 
 /**
- * approve: clears "Na provjeri"; verify: "Provjeren" badge (the phone
- * checked); reject/suspend hide the profile, with a note the owner sees.
+ * approve: clears "Na provjeri" so the profile is public.
+ * reject/suspend hide the profile, with a note the owner sees.
  */
 export async function moderateBusiness(
   businessId: string,
@@ -84,23 +77,11 @@ export async function moderateBusiness(
   const now = new Date().toISOString();
   const patches: Record<BusinessAction, TablesUpdate<"businesses">> = {
     approve: { status: "active", moderated_at: now, moderation_note: null },
-    verify: { verified_at: now },
-    unverify: { verified_at: null },
     reject: { status: "rejected", moderated_at: now, moderation_note: v.note },
     suspend: { status: "suspended", moderation_note: v.note },
     restore: { status: "active", moderation_note: null },
   };
   const patch = patches[v.action];
-
-  // Verifying also counts as reviewing the profile.
-  if (v.action === "verify") {
-    const { data } = await admin.supabase
-      .from("businesses")
-      .select("moderated_at")
-      .eq("id", v.businessId)
-      .maybeSingle();
-    if (!data?.moderated_at) patch.moderated_at = now;
-  }
 
   const { data: updated, error } = await admin.supabase
     .from("businesses")
@@ -118,7 +99,7 @@ export async function moderateBusiness(
     note: v.note,
   });
   refreshPublic();
-  // Approved, verified, hidden or restored: let Bing/Yandex recrawl it.
+  // Approved, hidden or restored: let Bing/Yandex recrawl it.
   pingIndexNow(profilePaths(updated.slug));
   return { ok: true };
 }

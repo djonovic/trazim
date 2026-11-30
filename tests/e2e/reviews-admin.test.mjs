@@ -382,7 +382,7 @@ try {
     String(denied.status()),
   );
 
-  // 7. Admin resolves the report, approves and verifies the profile.
+  // 7. Admin resolves the report and approves the profile.
   await signInAs(adminUser);
   await visit(`${BASE}/admin/prijave`);
   check("admin sees the report", (await text()).includes("Broj ne radi."));
@@ -423,8 +423,11 @@ try {
       timeout: 15000,
     },
   );
-  await clickText("button", "Označi kao provjeren");
-  await waitText("Skini „Provjeren”");
+  check(
+    "no verify button",
+    !(await text()).includes("Označi kao provjeren") &&
+      !(await text()).includes("Provjeren"),
+  );
   await page.screenshot({
     path: `${SHOTS}/admin-business.png`,
     fullPage: true,
@@ -435,21 +438,19 @@ try {
     .eq("id", biz.id)
     .single();
   check(
-    "approved and verified",
-    moderated.moderated_at && moderated.verified_at,
+    "approved without a verified flag",
+    moderated.moderated_at && !moderated.verified_at,
   );
-  // The cached page may be regenerated between approve and verify; the next
-  // request serves the fresh one.
   await visit(profile);
   let publicText = await text();
-  if (publicText.includes("Na provjeri") || !publicText.includes("Provjeren")) {
+  if (publicText.includes("Na provjeri") || publicText.includes("Provjeren")) {
     await new Promise((r) => setTimeout(r, 1500));
     await visit(profile);
     publicText = await text();
   }
   check(
-    "public profile: 'Provjeren', no 'Na provjeri'",
-    publicText.includes("Provjeren") && !publicText.includes("Na provjeri"),
+    "public profile: no 'Provjeren', no 'Na provjeri'",
+    !publicText.includes("Provjeren") && !publicText.includes("Na provjeri"),
     `Provjeren=${publicText.includes("Provjeren")} NaProvjeri=${publicText.includes("Na provjeri")}`,
   );
 

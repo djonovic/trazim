@@ -1,7 +1,7 @@
 {
   "Metadata": {
     "title": "Tražim: majstori i usluge u Crnoj Gori",
-    "description": "Pronađi provjerene majstore, časove, ljepotu i druge usluge u svom gradu. Uporedi cijene i recenzije i kontaktiraj direktno.",
+    "description": "Pronađi majstore, časove, ljepotu i druge usluge u svom gradu. Uporedi cijene i recenzije i kontaktiraj direktno.",
     "listingTitle": "{service} {city}: cijene i recenzije",
     "listingTitlePage": "{service} {city} - strana {page}",
     "listingDescription": "{count} {city}. {rating}Uporedi cijene i kontaktiraj besplatno, bez registracije.",
@@ -41,8 +41,6 @@
     "reviews": "{count, plural, one {# recenzija} few {# recenzije} other {# recenzija}}",
     "profiles": "{count, plural, one {# profil} few {# profila} other {# profila}}",
     "views": "{count}+ pregleda",
-    "verified": "Provjeren",
-    "verifiedHint": "Tražim je provjerio da broj telefona pripada biznisu.",
     "underReview": "Na provjeri",
     "new": "Novo",
     "online": "Online",
@@ -108,8 +106,8 @@
         "a": "Da. Pretraga, pregled profila i kontakt su potpuno besplatni i ne traže registraciju."
       },
       {
-        "q": "Da li Tražim provjerava biznise?",
-        "a": "Biznisi sa oznakom „Provjeren“ su prošli provjeru broja telefona. Ostali profili su vidljivi odmah, a naš tim ih pregleda u roku od 24 sata."
+        "q": "Da li Tražim pregleda nove profile?",
+        "a": "Novi profili su vidljivi odmah, a naš tim ih pregleda u roku od 24 sata."
       },
       {
         "q": "Kako se plaća usluga?",
@@ -132,7 +130,6 @@
     "profilesLocative": "{count, plural, one {# profil} few {# profila} other {# profila}} {locative}",
     "filters": "Filteri",
     "filterRating": "Ocjena 4+",
-    "filterVerified": "Provjeren",
     "filterOpenNow": "Radi sada",
     "filterOnline": "Online",
     "filterEmergency": "Hitno/24h",
@@ -157,7 +154,7 @@
     "autoFaqPriceQ": "Koliko košta {service} {locative}?",
     "autoFaqPriceA": "Prosječna cijena je {avg}, a kreće se od {min} do {max} ({unit}), prema cjenovnicima {count, plural, one {# biznisa} other {# biznisa}} na Tražim.",
     "autoFaqCountQ": "Koliko ima {plural} {locative}?",
-    "autoFaqCountA": "Na Tražim trenutno ima {count} {locative}. {verified, plural, =0 {} one {# od njih je provjeren.} other {# od njih su provjereni.}}",
+    "autoFaqCountA": "Na Tražim trenutno ima {count} {locative}.",
     "autoFaqContactQ": "Kako se kontaktira {service} {locative}?",
     "autoFaqContactA": "Otvori profil i klikni Pozovi, Viber ili WhatsApp. Kontakt je besplatan i ne treba ti nalog.",
     "summaryCount": "{n, plural, one {Na Tražim je} few {Na Tražim su} other {Na Tražim je}} {count} {locative}.",
@@ -432,7 +429,6 @@
     "statusRejected": "Odbijen",
     "statusSuspended": "Suspendovan",
     "underReview": "Na provjeri",
-    "verified": "Provjeren",
     "sponsorshipPaid": "Plaćanje je primljeno. Mjesto se pojavljuje čim Stripe potvrdi uplatu. Ako ga još nema na listi, osvježi stranicu za koji trenutak.",
     "sponsorshipCancelled": "Plaćanje je otkazano. Ništa nije naplaćeno.",
     "emailTitle": "Mejl obavještenja",
@@ -610,7 +606,6 @@
     "priceFrom": "cijena od",
     "avgPrice": "prosječna cijena",
     "priceGuide": "Cjenovnik",
-    "verified": "Provjeren",
     "services": "usluga",
     "cities": "gradova"
   },

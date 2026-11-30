@@ -79,7 +79,6 @@ export default function BusinessScreen() {
           </T>
           <T style={{ color: colors.muted }}>
             {row.cityName} · {statusLabel(t, row)}
-            {row.verified ? ` · ${t("verified")}` : ""}
           </T>
           <Stars value={row.rating} />
           <View style={{ flexDirection: "row", gap: 8 }}>

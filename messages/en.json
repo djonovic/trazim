@@ -1,7 +1,7 @@
 {
   "Metadata": {
     "title": "Tražim: local services in Montenegro",
-    "description": "Find trusted tradespeople, tutors, beauty and other services in your town. Compare prices and reviews and contact them directly.",
+    "description": "Find tradespeople, tutors, beauty and other services in your town. Compare prices and reviews and contact them directly.",
     "listingTitle": "{service} in {city}: prices & reviews",
     "listingTitlePage": "{service} in {city} - page {page}",
     "listingDescription": "{count} {city}. {rating}Compare prices and contact them for free, no sign-up needed.",
@@ -41,8 +41,6 @@
     "reviews": "{count, plural, one {# review} other {# reviews}}",
     "profiles": "{count, plural, one {# profile} other {# profiles}}",
     "views": "{count}+ views",
-    "verified": "Verified",
-    "verifiedHint": "Tražim checked that the phone number belongs to the business.",
     "underReview": "Under review",
     "new": "New",
     "online": "Online",
@@ -108,8 +106,8 @@
         "a": "Yes. Searching, viewing profiles and contacting businesses is completely free and doesn't need an account."
       },
       {
-        "q": "Does Tražim check businesses?",
-        "a": "Businesses marked “Verified” have had their phone number checked. Other profiles go live right away and our team reviews them within 24 hours."
+        "q": "Does Tražim review new profiles?",
+        "a": "New profiles go live right away and our team reviews them within 24 hours."
       },
       {
         "q": "How do I pay for a service?",
@@ -132,7 +130,6 @@
     "profilesLocative": "{count, plural, one {# profile} other {# profiles}} in {locative}",
     "filters": "Filters",
     "filterRating": "Rating 4+",
-    "filterVerified": "Verified",
     "filterOpenNow": "Open now",
     "filterOnline": "Online",
     "filterEmergency": "24/7",
@@ -157,7 +154,7 @@
     "autoFaqPriceQ": "How much does {service} cost in {locative}?",
     "autoFaqPriceA": "The average price is {avg}, ranging from {min} to {max} ({unit}), based on the price lists of {count, plural, one {# business} other {# businesses}} on Tražim.",
     "autoFaqCountQ": "How many {plural} are there in {locative}?",
-    "autoFaqCountA": "Tražim currently lists {count} in {locative}. {verified, plural, =0 {} one {# of them is verified.} other {# of them are verified.}}",
+    "autoFaqCountA": "Tražim currently lists {count} in {locative}.",
     "autoFaqContactQ": "How do I contact a {service} in {locative}?",
     "autoFaqContactA": "Open a profile and tap Call, Viber or WhatsApp. Contacting is free and you don't need an account.",
     "summaryCount": "There {n, plural, one {is} other {are}} {count} {locative} on Tražim.",
@@ -432,7 +429,6 @@
     "statusRejected": "Rejected",
     "statusSuspended": "Suspended",
     "underReview": "Under review",
-    "verified": "Verified",
     "sponsorshipPaid": "Payment received. The placement appears as soon as Stripe confirms it. If it isn't in the list yet, refresh in a moment.",
     "sponsorshipCancelled": "Payment cancelled. Nothing was charged.",
     "emailTitle": "Email notifications",
@@ -610,7 +606,6 @@
     "priceFrom": "price from",
     "avgPrice": "average price",
     "priceGuide": "Price guide",
-    "verified": "Verified",
     "services": "services",
     "cities": "cities"
   },

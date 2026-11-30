@@ -140,7 +140,6 @@ export default function DashboardScreen() {
                 <Card>
                   <T weight="bold" style={{ fontSize: 18 }}>
                     {row.name}
-                    {row.verified ? ` · ${t("verified")}` : ""}
                   </T>
                   <T style={{ color: colors.muted, fontSize: 13 }}>
                     {row.cityName} · {statusLabel(t, row)}

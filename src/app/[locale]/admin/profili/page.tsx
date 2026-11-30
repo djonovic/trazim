@@ -22,7 +22,6 @@ export const metadata = { title: "Profili" };
 const FILTERS: { value: AdminBusinessFilter; label: string }[] = [
   { value: "pending", label: "Na provjeri" },
   { value: "all", label: "Svi" },
-  { value: "verified", label: "Provjereni" },
   { value: "hidden", label: "Odbijeni i suspendovani" },
 ];
 
@@ -95,11 +94,7 @@ export default async function AdminBusinesses({
                   {b.phone ?? "bez telefona"} · {b.rating_count} recenzija
                 </p>
               </div>
-              <StatusBadges
-                status={b.status}
-                moderatedAt={b.moderated_at}
-                verifiedAt={b.verified_at}
-              />
+              <StatusBadges status={b.status} moderatedAt={b.moderated_at} />
               {b.status === "active" && !b.moderated_at && (
                 <ActionButton
                   action={moderateBusiness.bind(null, b.id, "approve")}

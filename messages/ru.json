@@ -1,7 +1,7 @@
 {
   "Metadata": {
     "title": "Tražim: мастера и услуги в Черногории",
-    "description": "Найдите проверенных мастеров, репетиторов, салоны красоты и другие услуги в своём городе. Сравните цены и отзывы и свяжитесь напрямую.",
+    "description": "Найдите мастеров, репетиторов, салоны красоты и другие услуги в своём городе. Сравните цены и отзывы и свяжитесь напрямую.",
     "listingTitle": "{service} {city}: цены и отзывы",
     "listingTitlePage": "{service} {city} - страница {page}",
     "listingDescription": "{count} {city}. {rating}Сравните цены и свяжитесь бесплатно, без регистрации.",
@@ -41,8 +41,6 @@
     "reviews": "{count, plural, one {# отзыв} few {# отзыва} many {# отзывов} other {# отзыва}}",
     "profiles": "{count, plural, one {# профиль} few {# профиля} many {# профилей} other {# профиля}}",
     "views": "{count}+ просмотров",
-    "verified": "Проверен",
-    "verifiedHint": "Tražim проверил, что номер телефона принадлежит бизнесу.",
     "underReview": "На проверке",
     "new": "Новый",
     "online": "Онлайн",
@@ -108,8 +106,8 @@
         "a": "Да. Поиск, просмотр профилей и контакт с бизнесом полностью бесплатны и не требуют регистрации."
       },
       {
-        "q": "Tražim проверяет бизнесы?",
-        "a": "Бизнесы с отметкой «Проверен» прошли проверку номера телефона. Остальные профили публикуются сразу, а наша команда проверяет их в течение 24 часов."
+        "q": "Tražim просматривает новые профили?",
+        "a": "Новые профили публикуются сразу, а наша команда проверяет их в течение 24 часов."
       },
       {
         "q": "Как оплачивать услугу?",
@@ -132,7 +130,6 @@
     "profilesLocative": "{count, plural, one {# профиль} few {# профиля} many {# профилей} other {# профиля}}: {locative}",
     "filters": "Фильтры",
     "filterRating": "Оценка 4+",
-    "filterVerified": "Проверен",
     "filterOpenNow": "Открыто сейчас",
     "filterOnline": "Онлайн",
     "filterEmergency": "Срочно 24/7",
@@ -157,7 +154,7 @@
     "autoFaqPriceQ": "Сколько стоит {service}: {locative}?",
     "autoFaqPriceA": "Средняя цена {avg}, от {min} до {max} ({unit}), по прайс-листам {count, plural, one {# бизнеса} other {# бизнесов}} на Tražim.",
     "autoFaqCountQ": "Сколько профилей «{plural}»: {locative}?",
-    "autoFaqCountA": "Сейчас на Tražim {count}: {locative}. {verified, plural, =0 {} one {# из них проверен.} other {# из них проверены.}}",
+    "autoFaqCountA": "Сейчас на Tražim {count}: {locative}.",
     "autoFaqContactQ": "Как связаться: {service}, {locative}?",
     "autoFaqContactA": "Откройте профиль и нажмите «Позвонить», Viber или WhatsApp. Это бесплатно, аккаунт не нужен.",
     "summaryCount": "На Tražim {count} {locative}.",
@@ -432,7 +429,6 @@
     "statusRejected": "Отклонён",
     "statusSuspended": "Заблокирован",
     "underReview": "На проверке",
-    "verified": "Проверен",
     "sponsorshipPaid": "Оплата получена. Место появится, как только Stripe подтвердит платёж. Если его ещё нет в списке, обновите страницу через минуту.",
     "sponsorshipCancelled": "Оплата отменена. Деньги не списаны.",
     "emailTitle": "Письма",
@@ -610,7 +606,6 @@
     "priceFrom": "цена от",
     "avgPrice": "средняя цена",
     "priceGuide": "Цены",
-    "verified": "Проверен",
     "services": "услуг",
     "cities": "городов"
   },

@@ -62,7 +62,6 @@ const me = {
   statusRejected: "Odbijen",
   statusSuspended: "Suspendovan",
   underReview: "Na provjeri",
-  verified: "Provjeren",
   viewProfile: "Pogledaj profil",
   open: "Otvori",
   inquiries: "Upiti",
@@ -274,7 +273,6 @@ const en: Message = {
   statusRejected: "Rejected",
   statusSuspended: "Suspended",
   underReview: "Being reviewed",
-  verified: "Checked",
   viewProfile: "View profile",
   open: "Open",
   inquiries: "Inquiries",
@@ -490,7 +488,6 @@ const ru: Message = {
   statusRejected: "Отклонён",
   statusSuspended: "Приостановлен",
   underReview: "На проверке",
-  verified: "Проверен",
   viewProfile: "Открыть профиль",
   open: "Открыть",
   inquiries: "Запросы",
@@ -650,8 +647,7 @@ const ru: Message = {
   pushInquiriesHint:
     "Когда кто-то ищет вашу услугу, уведомление открывает заявку.",
   pushMessages: "Уведомления о новых сообщениях",
-  pushMessagesHint:
-    "Когда клиент вам пишет, уведомление открывает переписку.",
+  pushMessagesHint: "Когда клиент вам пишет, уведомление открывает переписку.",
 };
 
 type Message = typeof me;

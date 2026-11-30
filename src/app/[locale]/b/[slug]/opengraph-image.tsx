@@ -31,8 +31,6 @@ export default async function Image({
 
   return ogImage(
     <OgCard
-      eyebrow={business.verified_at ? t("verified") : undefined}
-      eyebrowCheck
       title={business.name}
       subtitle={[
         service && tr(service, "name", locale),

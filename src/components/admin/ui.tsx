@@ -157,11 +157,9 @@ export const ACTIONS: Record<string, string> = {
 export function StatusBadges({
   status,
   moderatedAt,
-  verifiedAt,
 }: {
   status: string;
   moderatedAt: string | null;
-  verifiedAt: string | null;
 }) {
   return (
     <span className="inline-flex flex-wrap gap-1">
@@ -171,7 +169,6 @@ export function StatusBadges({
         <Badge tone="warn">Na provjeri</Badge>
       )}
       {status === "active" && moderatedAt && <Badge>Aktivan</Badge>}
-      {verifiedAt && <Badge tone="good">Provjeren</Badge>}
     </span>
   );
 }

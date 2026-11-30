@@ -182,7 +182,6 @@ function Card({
           </View>
           <T weight="bold" style={{ fontSize: 17 }}>
             {card.name}
-            {card.verified ? ` · ${t("verified")}` : ""}
           </T>
           <View style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>
             <Stars value={card.rating} />

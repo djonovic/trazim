@@ -1,4 +1,4 @@
-import { BadgeCheck, Eye, MousePointerClick, Plus } from "lucide-react";
+import { Eye, MousePointerClick, Plus } from "lucide-react";
 import type { Metadata } from "next";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 import { Rating } from "@/components/business/rating";
@@ -201,15 +201,7 @@ export default async function PanelPage({
             >
               <div className="flex flex-wrap items-start justify-between gap-3">
                 <div className="space-y-1">
-                  <h2 className="text-lg font-bold">
-                    {b.name}
-                    {b.verified_at && (
-                      <BadgeCheck
-                        className="ml-1 inline size-4 text-primary"
-                        aria-label={t("verified")}
-                      />
-                    )}
-                  </h2>
+                  <h2 className="text-lg font-bold">{b.name}</h2>
                   <p className="text-sm text-muted-foreground">
                     {tr(
                       cities.find((c) => c.id === b.city_id)!,
