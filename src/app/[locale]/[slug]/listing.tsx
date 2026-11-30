@@ -214,7 +214,6 @@ export async function ListingPage({
       a: t("autoFaqCountA", {
         count,
         locative,
-        verified: businesses.filter((b) => b.verified).length,
       }).trim(),
     });
   }

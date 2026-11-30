@@ -13,7 +13,7 @@ export async function getMyBusinesses(userId: string) {
   const { data: businesses } = await supabase
     .from("businesses")
     .select(
-      `id, slug, name, status, moderated_at, verified_at, rating_avg, rating_count, city_id, created_at, description,
+      `id, slug, name, status, moderated_at, rating_avg, rating_count, city_id, created_at, description,
        business_hours(weekday), business_photos(id), price_list_items(id)`,
     )
     .eq("owner_id", userId)
@@ -71,7 +71,7 @@ export async function getOwnedBusiness(id: string, userId: string) {
     .from("businesses")
     .select(
       `id, slug, name, description, phone, viber, whatsapp, email, website, instagram, address,
-       city_id, status, moderated_at, moderation_note, verified_at, offers_online, emergency_24h, languages,
+       city_id, status, moderated_at, moderation_note, offers_online, emergency_24h, languages,
        business_services(service_id, is_primary), business_cities(city_id),
        business_hours(weekday, opens_at, closes_at),
        business_photos(id, storage_path, is_cover, sort_order),

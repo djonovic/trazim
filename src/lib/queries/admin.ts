@@ -49,7 +49,7 @@ export async function getAdminCounts() {
   return { pending, reports, reviews, sponsorships, businesses, users };
 }
 
-export type AdminBusinessFilter = "pending" | "all" | "verified" | "hidden";
+export type AdminBusinessFilter = "pending" | "all" | "hidden";
 
 export async function listAdminBusinesses(opts: {
   filter: AdminBusinessFilter;
@@ -60,14 +60,13 @@ export async function listAdminBusinesses(opts: {
   let query = createAdminClient()
     .from("businesses")
     .select(
-      "id, slug, name, status, moderated_at, verified_at, city_id, created_at, rating_count, phone",
+      "id, slug, name, status, moderated_at, city_id, created_at, rating_count, phone",
       { count: "exact" },
     )
     .order("created_at", { ascending: opts.filter === "pending" })
     .range((page - 1) * PAGE_SIZE, page * PAGE_SIZE - 1);
   if (opts.filter === "pending")
     query = query.eq("status", "active").is("moderated_at", null);
-  if (opts.filter === "verified") query = query.not("verified_at", "is", null);
   if (opts.filter === "hidden")
     query = query.in("status", ["rejected", "suspended"]);
   const q = opts.q?.trim();

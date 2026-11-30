@@ -1,5 +1,4 @@
 import {
-  BadgeCheck,
   Clock,
   Eye,
   Languages,
@@ -323,15 +322,6 @@ export default async function BusinessPage({
             <div className="flex flex-wrap items-start justify-between gap-3">
               <h1 className="text-3xl font-extrabold tracking-tight sm:text-4xl">
                 {business.name}
-                {business.verified_at && (
-                  <span
-                    className="ml-2 inline-flex translate-y-[-4px] items-center gap-1 rounded-full bg-secondary px-2.5 py-1 align-middle text-sm font-semibold text-primary"
-                    title={tc("verifiedHint")}
-                  >
-                    <BadgeCheck className="size-4" aria-hidden />
-                    {tc("verified")}
-                  </span>
-                )}
               </h1>
               <ShareButton title={business.name} />
             </div>

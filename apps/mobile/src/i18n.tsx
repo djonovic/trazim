@@ -54,7 +54,6 @@ const me = {
   writeReview: "Ostavi recenziju",
   inquiry: "Pošalji upit",
   inquiryTo: "Pošalji upit ovom biznisu",
-  verified: "Provjeren",
   openNow: "Radi sada",
   online: "Online",
   emergency: "Hitno 24h",
@@ -270,7 +269,6 @@ const en: Message = {
   writeReview: "Write a review",
   inquiry: "Send a request",
   inquiryTo: "Send a request to this business",
-  verified: "Verified",
   openNow: "Open now",
   online: "Online",
   emergency: "24/7 emergency",
@@ -485,7 +483,6 @@ const ru: Message = {
   writeReview: "Оставить отзыв",
   inquiry: "Отправить заявку",
   inquiryTo: "Отправить заявку этой компании",
-  verified: "Проверен",
   openNow: "Открыто сейчас",
   online: "Онлайн",
   emergency: "Срочно 24/7",
@@ -656,8 +653,7 @@ const ru: Message = {
   pushLater: "Не сейчас",
   pushError: "На этом устройстве уведомления недоступны.",
   pushMessages: "Уведомления о новых сообщениях",
-  pushMessagesHint:
-    "Когда бизнес вам пишет, уведомление открывает переписку.",
+  pushMessagesHint: "Когда бизнес вам пишет, уведомление открывает переписку.",
 };
 
 const all: Record<Locale, Message> = { "sr-Latn-ME": me, en, ru };

@@ -27,7 +27,6 @@ export type BizCard = {
   name: string;
   status: Status;
   underReview: boolean;
-  verified: boolean;
   rating: number;
   ratingCount: number;
   cityName: string;
@@ -126,7 +125,7 @@ async function readBusinesses(
   const { data: businesses, error } = await db()
     .from("businesses")
     .select(
-      "id, slug, name, status, moderated_at, verified_at, rating_avg, rating_count, city_id",
+      "id, slug, name, status, moderated_at, rating_avg, rating_count, city_id",
     )
     .eq("owner_id", userId)
     .order("created_at");
@@ -164,7 +163,6 @@ async function readBusinesses(
       name: b.name,
       status: b.status,
       underReview: b.status === "active" && !b.moderated_at,
-      verified: Boolean(b.verified_at),
       rating: Number(b.rating_avg),
       ratingCount: b.rating_count,
       cityName: cityName.get(b.city_id) ?? "",

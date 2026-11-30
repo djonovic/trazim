@@ -1,4 +1,4 @@
-import { BadgeCheck, Eye, Siren, Wifi, Zap } from "lucide-react";
+import { Eye, Siren, Wifi, Zap } from "lucide-react";
 import Image from "next/image";
 import { useLocale, useTranslations } from "next-intl";
 import { Link } from "@/i18n/navigation";
@@ -72,12 +72,6 @@ export function BusinessCard({
         <div className="flex items-start justify-between gap-2">
           <h3 className="line-clamp-2 text-[17px] leading-snug font-bold group-hover:text-primary sm:text-base">
             {business.name}
-            {business.verified && (
-              <BadgeCheck
-                className="ml-1 inline size-4 align-[-2px] text-primary"
-                aria-label={t("verified")}
-              />
-            )}
           </h3>
           {business.priceFrom != null && (
             <span className="shrink-0 text-sm font-semibold text-primary">

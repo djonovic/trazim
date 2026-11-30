@@ -85,28 +85,12 @@ function StarIcon({ size = 34 }: { size?: number }) {
   );
 }
 
-function CheckIcon({ size = 24 }: { size?: number }) {
-  return (
-    <svg width={size} height={size} viewBox="0 0 24 24">
-      <path
-        d="M5 12.5l4.5 4.5L19 7.5"
-        fill="none"
-        stroke={BRAND.primary}
-        strokeWidth="3"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      />
-    </svg>
-  );
-}
-
 /**
  * Standard card: brand header, big title, subtitle, up to three stats and an
  * optional photo on the right.
  */
 export function OgCard({
   eyebrow,
-  eyebrowCheck = false,
   title,
   subtitle,
   stats = [],
@@ -114,8 +98,6 @@ export function OgCard({
   footer = "trazim.me",
 }: {
   eyebrow?: string;
-  /** Prefix the eyebrow with a check mark ("Provjeren"). */
-  eyebrowCheck?: boolean;
   title: string;
   subtitle?: string;
   stats?: { label: string; value: string; star?: boolean }[];
@@ -161,7 +143,6 @@ export function OgCard({
                 padding: "6px 18px",
               }}
             >
-              {eyebrowCheck && <CheckIcon />}
               {eyebrow}
             </span>
           )}

@@ -74,7 +74,6 @@ export default async function AdminBusiness({
     ],
     ["Kreiran", formatDateTime(b.created_at)],
     ["Pregledan", b.moderated_at ? formatDateTime(b.moderated_at) : "—"],
-    ["Provjeren", b.verified_at ? formatDateTime(b.verified_at) : "—"],
     [
       "Ocjena",
       `${Number(b.rating_avg).toFixed(1)} (${b.rating_count}) · ${b.reviewCount} recenzija ukupno`,
@@ -93,11 +92,7 @@ export default async function AdminBusiness({
       <header className="space-y-3">
         <div className="flex flex-wrap items-center gap-3">
           <h1 className="text-3xl font-extrabold tracking-tight">{b.name}</h1>
-          <StatusBadges
-            status={b.status}
-            moderatedAt={b.moderated_at}
-            verifiedAt={b.verified_at}
-          />
+          <StatusBadges status={b.status} moderatedAt={b.moderated_at} />
         </div>
         {b.status === "active" && (
           <Link
@@ -122,21 +117,6 @@ export default async function AdminBusiness({
             label="Odobri"
             variant="primary"
           />
-        )}
-        {b.verified_at ? (
-          <ActionButton
-            action={act("unverify")}
-            label="Skini „Provjeren”"
-            confirm="Skinuti oznaku Provjeren?"
-          />
-        ) : (
-          !hidden && (
-            <ActionButton
-              action={act("verify")}
-              label="Označi kao provjeren"
-              confirm="Da li si provjerio da broj telefona pripada biznisu?"
-            />
-          )
         )}
         {hidden ? (
           <ActionButton

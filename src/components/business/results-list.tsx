@@ -8,12 +8,11 @@ import type { BusinessCard as Card } from "@/lib/queries/businesses";
 import { cn } from "@/lib/utils";
 import { BusinessCard } from "./business-card";
 
-export type Filter = "rating" | "verified" | "openNow" | "online" | "emergency";
+export type Filter = "rating" | "openNow" | "online" | "emergency";
 type Sort = "recommended" | "rating" | "reviews";
 
 const FILTERS = [
   { key: "rating", label: "filterRating" },
-  { key: "verified", label: "filterVerified" },
   { key: "openNow", label: "filterOpenNow" },
   { key: "online", label: "filterOnline" },
   { key: "emergency", label: "filterEmergency" },
@@ -59,7 +58,6 @@ export function ResultsList({
     let list = businesses.filter((b) => {
       if (filters.has("rating") && !(b.ratingCount > 0 && b.rating >= 4))
         return false;
-      if (filters.has("verified") && !b.verified) return false;
       if (filters.has("online") && !b.online) return false;
       if (filters.has("emergency") && !b.emergency) return false;
       if (

@@ -173,7 +173,6 @@ type CardRow = {
   slug: string;
   name: string;
   city_id: number;
-  verified_at: string | null;
   created_at: string;
   offers_online: boolean;
   emergency_24h: boolean;
@@ -198,7 +197,6 @@ export type BusinessCard = {
   cityName: string;
   serviceNames: string[];
   coverUrl: string | null;
-  verified: boolean;
   isNew: boolean;
   online: boolean;
   emergency: boolean;
@@ -211,7 +209,7 @@ export type BusinessCard = {
 };
 
 const CARD_COLUMNS = `
-  id, slug, name, city_id, verified_at, created_at,
+  id, slug, name, city_id, created_at,
   offers_online, emergency_24h, response_time_bucket, views_count, rating_avg, rating_count,
   business_services!inner(service_id, is_primary),
   business_cities!inner(city_id),
@@ -255,7 +253,6 @@ function toCard(
       return name ? [name] : [];
     }),
     coverUrl: cover ? photoUrl(photoBase(), cover.storage_path) : null,
-    verified: row.verified_at != null,
     isNew:
       Date.now() - new Date(row.created_at).getTime() < NEW_DAYS * 86400_000,
     online: row.offers_online,
@@ -273,11 +270,7 @@ function scoreOf(row: CardRow) {
   const rating = Number(row.rating_avg);
   const count = row.rating_count;
   const bayes = (rating * count + 4 * 3) / (count + 3);
-  return (
-    (row.verified_at ? 1 : 0) * 10 +
-    bayes +
-    Math.log10(1 + row.views_count) * 0.3
-  );
+  return bayes + Math.log10(1 + row.views_count) * 0.3;
 }
 
 async function fetchCards(serviceId: number, cityIds: number[]) {
@@ -404,7 +397,6 @@ export type Profile = {
   cityName: string;
   website: string | null;
   instagram: string | null;
-  verified: boolean;
   underReview: boolean;
   online: boolean;
   emergency: boolean;
@@ -456,7 +448,7 @@ async function readProfile(slug: string, locale: Locale) {
     .from("businesses")
     .select(
       `id, owner_id, slug, name, description, website, instagram, address, city_id,
-       moderated_at, verified_at, offers_online, emergency_24h, languages,
+       moderated_at, offers_online, emergency_24h, languages,
        response_time_bucket, views_count, rating_avg, rating_count, created_at,
        business_services(service_id, is_primary), business_cities(city_id),
        business_photos(storage_path, is_cover, sort_order),
@@ -504,7 +496,6 @@ async function readProfile(slug: string, locale: Locale) {
     cityName: cityNames.get(data.city_id) ?? "",
     website: data.website,
     instagram: data.instagram,
-    verified: data.verified_at != null,
     underReview: data.moderated_at == null,
     online: data.offers_online,
     emergency: data.emergency_24h,

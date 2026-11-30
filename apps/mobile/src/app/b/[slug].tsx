@@ -132,7 +132,6 @@ export default function ProfileScreen() {
                   .join(" · ")}
               </T>
               <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 6 }}>
-                {profile.verified ? <Badge label={t("verified")} /> : null}
                 {profile.open ? <Badge label={t("openNow")} tone="ok" /> : null}
                 {profile.online ? <Badge label={t("online")} /> : null}
                 {profile.emergency ? (

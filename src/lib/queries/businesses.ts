@@ -11,7 +11,7 @@ import { photoUrl, publicDb } from "@/lib/supabase/public";
 const HOUR = 3600;
 
 const CARD_COLUMNS = `
-  id, slug, name, description, city_id, verified_at, moderated_at, created_at,
+  id, slug, name, description, city_id, moderated_at, created_at,
   offers_online, emergency_24h, response_time_bucket, views_count, rating_avg, rating_count,
   business_services!inner(service_id, is_primary),
   business_cities!inner(city_id),
@@ -27,7 +27,6 @@ type CardRow = Pick<
   | "name"
   | "description"
   | "city_id"
-  | "verified_at"
   | "moderated_at"
   | "created_at"
   | "offers_online"
@@ -60,7 +59,6 @@ export type BusinessCard = {
   cityId: number;
   serviceIds: number[];
   coverUrl: string | null;
-  verified: boolean;
   underReview: boolean;
   isNew: boolean;
   online: boolean;
@@ -100,7 +98,6 @@ function toCard(row: CardRow, serviceId?: number): BusinessCard {
     cityId: row.city_id,
     serviceIds,
     coverUrl: cover ? photoUrl(cover.storage_path) : null,
-    verified: row.verified_at != null,
     underReview: row.moderated_at == null,
     isNew:
       Date.now() - new Date(row.created_at).getTime() < NEW_DAYS * 86400_000,
@@ -119,13 +116,13 @@ function toCard(row: CardRow, serviceId?: number): BusinessCard {
   };
 }
 
-/** Default "Preporučeno" order: verified first, then Bayesian rating, then views. */
+/** Default "Preporučeno" order: Bayesian rating, then views. */
 export function recommendedScore(b: BusinessCard) {
   const prior = 4;
   const weight = 3;
   const bayes =
     (b.rating * b.ratingCount + prior * weight) / (b.ratingCount + weight);
-  return (b.verified ? 1 : 0) * 10 + bayes + Math.log10(1 + b.views) * 0.3;
+  return bayes + Math.log10(1 + b.views) * 0.3;
 }
 
 const byRecommended = (a: BusinessCard, b: BusinessCard) =>
@@ -161,7 +158,7 @@ export const listBusinesses = unstable_cache(
       .map((r) => toCard(r, opts.serviceId))
       .sort(byRecommended);
   },
-  ["list-businesses-v2"],
+  ["list-businesses-v3"],
   { tags: ["businesses"], revalidate: HOUR },
 );
 
@@ -347,7 +344,7 @@ export const getBusinessProfile = unstable_cache(
       .from("businesses")
       .select(
         `id, owner_id, slug, name, description, website, instagram, address, city_id, lat, lng,
-         moderated_at, verified_at, offers_online, emergency_24h, languages,
+         moderated_at, offers_online, emergency_24h, languages,
          response_time_bucket, views_count, rating_avg, rating_count, created_at, updated_at,
          business_services(service_id, is_primary), business_cities(city_id),
          business_photos(id, storage_path, width, height, is_cover, sort_order),

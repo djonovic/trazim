@@ -71,8 +71,7 @@ export const staticPages: Record<StaticSlug, Record<Locale, PageContent>> = {
           h: "Važno da znaš",
           p: [
             "Tražim je oglasnik: ne izvodimo radove i nismo strana u dogovoru između tebe i biznisa.",
-            "Plaćanje je direktno biznisu. Tražim ne naplaćuje ništa korisnicima.",
-            "Oznaka „Provjeren“ znači da smo provjerili da broj telefona pripada biznisu. Ne garantujemo kvalitet rada, zato čitaj recenzije i traži ponudu unaprijed.",
+            "Plaćanje je direktno biznisu. Tražim ne naplaćuje ništa korisnicima. Ne garantujemo kvalitet rada, zato čitaj recenzije i traži ponudu unaprijed.",
           ],
         },
       ],
@@ -107,8 +106,7 @@ export const staticPages: Record<StaticSlug, Record<Locale, PageContent>> = {
           h: "Good to know",
           p: [
             "Tražim is a directory: we don't carry out the work and we're not a party to your agreement with the business.",
-            "You pay the business directly. Tražim is free for customers.",
-            "“Verified” means we checked that the phone number belongs to the business. We can't guarantee the quality of the work, so read reviews and ask for a quote up front.",
+            "You pay the business directly. Tražim is free for customers. We can't guarantee the quality of the work, so read reviews and ask for a quote up front.",
           ],
         },
       ],
@@ -143,8 +141,7 @@ export const staticPages: Record<StaticSlug, Record<Locale, PageContent>> = {
           h: "Важно знать",
           p: [
             "Tražim — площадка объявлений: мы не выполняем работы и не являемся стороной договора между вами и исполнителем.",
-            "Оплата производится напрямую исполнителю. Для клиентов Tražim бесплатен.",
-            "Отметка «Проверен» означает, что мы проверили, что номер телефона принадлежит бизнесу. Качество работ мы не гарантируем, поэтому читайте отзывы и уточняйте цену заранее.",
+            "Оплата производится напрямую исполнителю. Для клиентов Tražim бесплатен. Качество работ мы не гарантируем, поэтому читайте отзывы и уточняйте цену заранее.",
           ],
         },
       ],
@@ -169,10 +166,6 @@ export const staticPages: Record<StaticSlug, Record<Locale, PageContent>> = {
               a: "Na profilu klikni „Pozovi“. Broj prikazujemo na klik da ga zaštitimo od automatskog prikupljanja.",
             },
             {
-              q: "Šta znači „Provjeren“?",
-              a: "Provjerili smo da broj telefona pripada biznisu. To nije garancija kvaliteta rada.",
-            },
-            {
               q: "Šta znači „Na provjeri“?",
               a: "Profil je nov i naš tim ga još nije pregledao. To obično traje do 24 sata.",
             },
@@ -191,15 +184,11 @@ export const staticPages: Record<StaticSlug, Record<Locale, PageContent>> = {
             },
             {
               q: "Kako da se pojavim na vrhu liste?",
-              a: "Redosljed zavisi od ocjena, broja recenzija, provjere i aktivnosti. Sponzorisane pozicije su uvijek jasno označene i odvojene od ostalih rezultata.",
+              a: "Redosljed zavisi od ocjena, broja recenzija i aktivnosti. Sponzorisane pozicije su uvijek jasno označene i odvojene od ostalih rezultata.",
             },
             {
               q: "Mogu li da obrišem lošu recenziju?",
               a: "Ne, ali možeš javno da odgovoriš. Recenzije koje krše pravila (uvrede, lažne informacije, spam) uklanjamo nakon prijave.",
-            },
-            {
-              q: "Kako da dobijem oznaku „Provjeren“?",
-              a: `Piši nam na ${email} sa nazivom biznisa. Pozvaćemo broj sa profila da potvrdimo da je tvoj. Provjera je besplatna.`,
             },
           ],
         },
@@ -222,10 +211,6 @@ export const staticPages: Record<StaticSlug, Record<Locale, PageContent>> = {
               a: "Tap “Call” on the profile. We show numbers on click to protect them from scrapers.",
             },
             {
-              q: "What does “Verified” mean?",
-              a: "We checked that the phone number belongs to the business. It isn't a guarantee of the quality of the work.",
-            },
-            {
               q: "What does “Under review” mean?",
               a: "The profile is new and our team hasn't reviewed it yet. This usually takes up to 24 hours.",
             },
@@ -244,15 +229,11 @@ export const staticPages: Record<StaticSlug, Record<Locale, PageContent>> = {
             },
             {
               q: "How do I get to the top of the list?",
-              a: "The order depends on ratings, number of reviews, verification and activity. Sponsored placements are always clearly labelled and kept apart from the other results.",
+              a: "The order depends on ratings, number of reviews and activity. Sponsored placements are always clearly labelled and kept apart from the other results.",
             },
             {
               q: "Can I delete a bad review?",
               a: "No, but you can reply publicly. We remove reviews that break the rules (abuse, false information, spam) after a report.",
-            },
-            {
-              q: "How do I get “Verified”?",
-              a: `Email ${email} with your business name. We'll call the number on your profile to confirm it's yours. Verification is free.`,
             },
           ],
         },
@@ -274,10 +255,6 @@ export const staticPages: Record<StaticSlug, Record<Locale, PageContent>> = {
               a: "Нажмите «Позвонить» в профиле. Мы показываем номер по клику, чтобы защитить его от сбора ботами.",
             },
             {
-              q: "Что значит «Проверен»?",
-              a: "Мы проверили, что номер телефона принадлежит бизнесу. Это не гарантия качества работ.",
-            },
-            {
               q: "Что значит «На проверке»?",
               a: "Профиль новый, и наша команда ещё не проверила его. Обычно это занимает до 24 часов.",
             },
@@ -296,15 +273,11 @@ export const staticPages: Record<StaticSlug, Record<Locale, PageContent>> = {
             },
             {
               q: "Как попасть в начало списка?",
-              a: "Порядок зависит от оценок, количества отзывов, проверки и активности. Рекламные места всегда чётко помечены и отделены от остальных результатов.",
+              a: "Порядок зависит от оценок, количества отзывов и активности. Рекламные места всегда чётко помечены и отделены от остальных результатов.",
             },
             {
               q: "Можно ли удалить плохой отзыв?",
               a: "Нет, но вы можете ответить публично. Отзывы, нарушающие правила (оскорбления, ложная информация, спам), удаляем после жалобы.",
-            },
-            {
-              q: "Как получить отметку «Проверен»?",
-              a: `Напишите на ${email} и укажите название бизнеса. Мы позвоним по номеру из профиля, чтобы подтвердить, что он ваш. Проверка бесплатная.`,
             },
           ],
         },
@@ -321,7 +294,7 @@ export const staticPages: Record<StaticSlug, Record<Locale, PageContent>> = {
         {
           h: "Prije nego što se dogovoriš",
           list: [
-            "Pročitaj recenzije i pogledaj da li je biznis „Provjeren“.",
+            "Pročitaj recenzije.",
             "Traži ponudu ili procjenu unaprijed, po mogućnosti pisano (poruka na Viberu je dovoljna).",
             "Dogovori cijenu materijala i rada odvojeno.",
             "Ne plaćaj cijeli iznos unaprijed. Za veće poslove dogovori plaćanje u fazama.",
@@ -353,7 +326,7 @@ export const staticPages: Record<StaticSlug, Record<Locale, PageContent>> = {
         {
           h: "Before you agree",
           list: [
-            "Read reviews and check whether the business is “Verified”.",
+            "Read the reviews.",
             "Ask for a quote up front, ideally in writing (a Viber message is fine).",
             "Agree the cost of materials and labour separately.",
             "Don't pay everything in advance. For bigger jobs, pay in stages.",
@@ -385,7 +358,7 @@ export const staticPages: Record<StaticSlug, Record<Locale, PageContent>> = {
         {
           h: "Перед тем как договориться",
           list: [
-            "Читайте отзывы и проверьте, есть ли у бизнеса отметка «Проверен».",
+            "Читайте отзывы.",
             "Попросите смету заранее, лучше письменно (сообщения в Viber достаточно).",
             "Отдельно согласуйте стоимость материалов и работы.",
             "Не платите всю сумму вперёд. Для крупных работ платите поэтапно.",
@@ -421,14 +394,14 @@ export const staticPages: Record<StaticSlug, Record<Locale, PageContent>> = {
         {
           h: "Misija",
           p: [
-            "Da svako za par minuta pronađe provjerenu uslugu u svom gradu, i da svaki dobar majstor i mali biznis dođe do novih mušterija bez posrednika i provizije.",
+            "Da svako za par minuta pronađe uslugu u svom gradu, i da svaki dobar majstor i mali biznis dođe do novih mušterija bez posrednika i provizije.",
           ],
         },
         {
           h: "Vrijednosti",
           list: [
             "Transparentnost: javne cijene i jasno označeni sponzorisani oglasi.",
-            "Povjerenje: provjera biznisa i recenzije koje vlasnik ne može obrisati.",
+            "Povjerenje: recenzije koje vlasnik ne može obrisati.",
             "Jednostavnost: kontakt bez registracije, profil za biznis za 2 minuta.",
             "Lokalno: napravljeno za Crnu Goru, na crnogorskom, engleskom i ruskom.",
           ],
@@ -444,14 +417,14 @@ export const staticPages: Record<StaticSlug, Record<Locale, PageContent>> = {
         {
           h: "Mission",
           p: [
-            "Help anyone find a trusted service in their town in minutes, and help every good tradesperson and small business reach new customers without middlemen or commission.",
+            "Help anyone find a service in their town in minutes, and help every good tradesperson and small business reach new customers without middlemen or commission.",
           ],
         },
         {
           h: "Values",
           list: [
             "Transparency: public prices and clearly labelled sponsored listings.",
-            "Trust: business verification and reviews the owner can't delete.",
+            "Trust: reviews the owner can't delete.",
             "Simplicity: contact without an account, a business profile in 2 minutes.",
             "Local: made for Montenegro, in Montenegrin, English and Russian.",
           ],
@@ -467,14 +440,14 @@ export const staticPages: Record<StaticSlug, Record<Locale, PageContent>> = {
         {
           h: "Миссия",
           p: [
-            "Чтобы каждый за пару минут находил проверенную услугу в своём городе, а каждый хороший мастер и малый бизнес находил новых клиентов без посредников и комиссий.",
+            "Чтобы каждый за пару минут находил услугу в своём городе, а каждый хороший мастер и малый бизнес находил новых клиентов без посредников и комиссий.",
           ],
         },
         {
           h: "Ценности",
           list: [
             "Прозрачность: открытые цены и чётко помеченная реклама.",
-            "Доверие: проверка бизнеса и отзывы, которые владелец не может удалить.",
+            "Доверие: отзывы, которые владелец не может удалить.",
             "Простота: контакт без регистрации, профиль бизнеса за 2 минуты.",
             "Местный сервис: сделан для Черногории, на черногорском, английском и русском.",
           ],
@@ -499,7 +472,7 @@ export const staticPages: Record<StaticSlug, Record<Locale, PageContent>> = {
         {
           h: "Za biznise",
           p: [
-            "Pitanja o profilu, provjeri ili sponzorisanim pozicijama pošalji na isti email, uz naziv svog biznisa.",
+            "Pitanja o profilu ili sponzorisanim pozicijama pošalji na isti email, uz naziv svog biznisa.",
           ],
         },
       ],
@@ -519,7 +492,7 @@ export const staticPages: Record<StaticSlug, Record<Locale, PageContent>> = {
         {
           h: "For businesses",
           p: [
-            "Questions about your profile, verification or sponsored placements go to the same address; please include your business name.",
+            "Questions about your profile or sponsored placements go to the same address; please include your business name.",
           ],
         },
       ],
@@ -539,7 +512,7 @@ export const staticPages: Record<StaticSlug, Record<Locale, PageContent>> = {
         {
           h: "Бизнесу",
           p: [
-            "Вопросы о профиле, проверке или рекламе отправляйте на тот же адрес, указав название вашего бизнеса.",
+            "Вопросы о профиле или рекламе отправляйте на тот же адрес, указав название вашего бизнеса.",
           ],
         },
       ],
@@ -560,7 +533,6 @@ export const staticPages: Record<StaticSlug, Record<Locale, PageContent>> = {
             "Mušterije te kontaktiraju direktno. Bez provizije i bez plaćanja po upitu.",
             "Recenzije koje grade povjerenje, uz mogućnost javnog odgovora.",
             "Statistika: koliko ljudi je pogledalo profil i kliknulo na kontakt.",
-            "Oznaka „Provjeren“ nakon besplatne provjere broja telefona.",
           ],
         },
         {
@@ -592,7 +564,6 @@ export const staticPages: Record<StaticSlug, Record<Locale, PageContent>> = {
             "Customers contact you directly. No commission and no pay-per-lead.",
             "Reviews that build trust, with public replies.",
             "Statistics: how many people viewed your profile and tapped to contact you.",
-            "A “Verified” badge after a free phone number check.",
           ],
         },
         {
@@ -624,7 +595,6 @@ export const staticPages: Record<StaticSlug, Record<Locale, PageContent>> = {
             "Клиенты связываются с вами напрямую. Без комиссий и оплаты за заявки.",
             "Отзывы, которые вызывают доверие, с возможностью публичного ответа.",
             "Статистика: сколько людей посмотрели профиль и нажали на контакт.",
-            "Отметка «Проверен» после бесплатной проверки номера телефона.",
           ],
         },
         {
@@ -647,15 +617,14 @@ export const staticPages: Record<StaticSlug, Record<Locale, PageContent>> = {
 
   "kako-rangiramo": {
     "sr-Latn-ME": {
-      title: "Kako rangiramo i provjeravamo profile",
+      title: "Kako rangiramo profile",
       description:
-        "Kako Tražim određuje redoslijed rezultata, šta znače oznake Sponzorisano i Provjeren, pravila recenzija i kako računamo cijene.",
+        "Kako Tražim određuje redoslijed rezultata, šta znači oznaka Sponzorisano, pravila recenzija i kako računamo cijene.",
       lead: "Želimo da najbolji biznis za tvoj posao bude lako pronaći. Zato javno objašnjavamo po čemu slažemo rezultate i šta se može, a šta ne može platiti.",
       blocks: [
         {
           h: "Redoslijed rezultata („Preporučeno“)",
           list: [
-            "Profili sa oznakom „Provjeren“ imaju prednost.",
             "Ocjena korisnika, ponderisana brojem recenzija: profil sa jednom peticom ne pretiče profil sa 30 recenzija i prosjekom 4,8.",
             "Aktivnost profila, odnosno koliko ga ljudi pregleda.",
             "Redoslijed možeš promijeniti na „Najbolje ocijenjeni“ ili „Najviše recenzija“, i filtrirati po ocjeni, radnom vremenu, online radu i hitnim intervencijama.",
@@ -666,12 +635,6 @@ export const staticPages: Record<StaticSlug, Record<Locale, PageContent>> = {
           h: "Sponzorisana mjesta",
           p: [
             "Biznisi mogu zakupiti poziciju u bloku „Sponzorisano“ iznad rezultata, na početnoj ili na stranici usluge i grada. Takvo mjesto je uvijek jasno označeno i odvojeno od ostalih rezultata. Cijene su javne na stranici Za biznise.",
-          ],
-        },
-        {
-          h: "Šta znači „Provjeren“",
-          p: [
-            "Provjerili smo da broj telefona pripada biznisu. Oznaka ne garantuje kvalitet rada; za to služe recenzije.",
           ],
         },
         {
@@ -705,15 +668,14 @@ export const staticPages: Record<StaticSlug, Record<Locale, PageContent>> = {
       ],
     },
     en: {
-      title: "How we rank and verify profiles",
+      title: "How we rank profiles",
       description:
-        "How Tražim orders results, what the Sponsored and Verified labels mean, review rules and how we calculate prices.",
+        "How Tražim orders results, what the Sponsored label means, review rules and how we calculate prices.",
       lead: "We want the best business for your job to be easy to find. That's why we publicly explain how results are ordered and what can and can't be paid for.",
       blocks: [
         {
           h: "Result order (“Recommended”)",
           list: [
-            "Profiles with the “Verified” label come first.",
             "User rating, weighted by the number of reviews: a profile with a single 5-star review doesn't outrank one with 30 reviews averaging 4.8.",
             "Profile activity, i.e. how many people view it.",
             "You can switch to “Top rated” or “Most reviews” and filter by rating, opening hours, online work and emergency call-outs.",
@@ -724,12 +686,6 @@ export const staticPages: Record<StaticSlug, Record<Locale, PageContent>> = {
           h: "Sponsored placements",
           p: [
             "Businesses can rent a spot in the “Sponsored” block above the results, on the home page or on a service and town page. Such spots are always clearly labeled and kept separate from the other results. Prices are public on the For business page.",
-          ],
-        },
-        {
-          h: "What “Verified” means",
-          p: [
-            "We checked that the phone number belongs to the business. The label doesn't guarantee the quality of the work; that's what reviews are for.",
           ],
         },
         {
@@ -763,15 +719,14 @@ export const staticPages: Record<StaticSlug, Record<Locale, PageContent>> = {
       ],
     },
     ru: {
-      title: "Как мы ранжируем и проверяем профили",
+      title: "Как мы ранжируем профили",
       description:
-        "Как Tražim определяет порядок результатов, что значат отметки «Реклама» и «Проверен», правила отзывов и как мы считаем цены.",
+        "Как Tražim определяет порядок результатов, что значит отметка «Реклама», правила отзывов и как мы считаем цены.",
       lead: "Мы хотим, чтобы лучшую компанию для вашей задачи было легко найти. Поэтому открыто объясняем, как упорядочены результаты и за что можно и нельзя заплатить.",
       blocks: [
         {
           h: "Порядок результатов («Рекомендуемые»)",
           list: [
-            "Профили с отметкой «Проверен» идут первыми.",
             "Оценка пользователей с учётом количества отзывов: профиль с одной пятёркой не обгоняет профиль с 30 отзывами и средней оценкой 4,8.",
             "Активность профиля, то есть сколько людей его просматривают.",
             "Можно выбрать сортировку «Лучшие оценки» или «Больше всего отзывов» и фильтровать по оценке, часам работы, онлайн-работе и срочным вызовам.",
@@ -782,12 +737,6 @@ export const staticPages: Record<StaticSlug, Record<Locale, PageContent>> = {
           h: "Рекламные места",
           p: [
             "Компании могут арендовать место в блоке «Реклама» над результатами, на главной или на странице услуги и города. Такое место всегда чётко отмечено и отделено от остальных результатов. Цены опубликованы на странице «Для бизнеса».",
-          ],
-        },
-        {
-          h: "Что значит «Проверен»",
-          p: [
-            "Мы проверили, что номер телефона принадлежит бизнесу. Отметка не гарантирует качество работы; для этого есть отзывы.",
           ],
         },
         {
