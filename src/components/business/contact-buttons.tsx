@@ -9,6 +9,7 @@ import {
 import { useTranslations } from "next-intl";
 import { useState, useTransition } from "react";
 import { revealContact } from "@/app/actions/contact";
+import { trackContactClick } from "@/lib/analytics";
 import { cn } from "@/lib/utils";
 
 type Kind = "phone" | "viber" | "whatsapp" | "email";
@@ -34,12 +35,15 @@ export function ContactButtons({
   website,
   instagram,
   layout = "stack",
+  slug,
 }: {
   businessId: string;
   channels: Record<Kind, boolean>;
   website: string | null;
   instagram: string | null;
   layout?: "stack" | "bar";
+  /** Set on a profile so the click is tracked. */
+  slug?: string;
 }) {
   const t = useTranslations("Profile");
   const [revealed, setRevealed] = useState<Partial<Record<Kind, string>>>({});
@@ -47,7 +51,14 @@ export function ContactButtons({
   const [failed, setFailed] = useState<"limit" | "generic" | null>(null);
   const [, startTransition] = useTransition();
 
+  function clicked(
+    method: "call" | "viber" | "whatsapp" | "email" | "website" | "instagram",
+  ) {
+    if (slug) trackContactClick(slug, method);
+  }
+
   function open(kind: Kind) {
+    clicked(kind === "phone" ? "call" : kind);
     const known = revealed[kind];
     if (known) {
       window.location.href = linkFor(kind, known);
@@ -89,6 +100,7 @@ export function ContactButtons({
         <a
           key={kind}
           href={linkFor("phone", revealed.phone)}
+          onClick={() => clicked("call")}
           className={cn(className, "tabular-nums")}
         >
           <Icon className="size-4" aria-hidden />
@@ -135,6 +147,7 @@ export function ContactButtons({
                 href={website}
                 target="_blank"
                 rel="noopener nofollow ugc"
+                onClick={() => clicked("website")}
                 className="inline-flex h-10 min-w-[46%] flex-1 items-center justify-center gap-2 rounded-xl border bg-white px-2 text-sm font-semibold hover:border-primary/40"
               >
                 <Globe className="size-4" aria-hidden />
@@ -150,6 +163,7 @@ export function ContactButtons({
                 }
                 target="_blank"
                 rel="noopener nofollow ugc"
+                onClick={() => clicked("instagram")}
                 className="inline-flex h-10 min-w-[46%] flex-1 items-center justify-center gap-2 rounded-xl border bg-white px-2 text-sm font-semibold hover:border-primary/40"
               >
                 <InstagramIcon className="size-4" aria-hidden />
@@ -185,6 +199,7 @@ export function ContactButtons({
               href={website}
               target="_blank"
               rel="noopener nofollow ugc"
+              onClick={() => clicked("website")}
               className="flex h-12 items-center justify-center gap-2 rounded-xl border bg-white text-[15px] font-semibold hover:border-primary/40"
             >
               <Globe className="size-4" aria-hidden />
@@ -200,6 +215,7 @@ export function ContactButtons({
               }
               target="_blank"
               rel="noopener nofollow ugc"
+              onClick={() => clicked("instagram")}
               className="flex h-12 items-center justify-center gap-2 rounded-xl border bg-white text-[15px] font-semibold hover:border-primary/40"
             >
               <InstagramIcon className="size-4" />
