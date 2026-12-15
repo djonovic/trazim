@@ -1,13 +1,25 @@
-import type { Metadata } from "next";
 import { setRequestLocale } from "next-intl/server";
+import { SetAlternates } from "@/components/layout/alternates";
 import { Link } from "@/i18n/navigation";
 import type { Locale } from "@/i18n/routing";
+import { localePaths, pageMetadata } from "@/lib/seo/metadata";
 
-export const metadata: Metadata = {
-  title: "Preuzmi Android aplikaciju",
-  description:
-    "Preuzmi Tražim za Android. Instalacija traži dozvolu za nepoznate izvore.",
-};
+export async function generateMetadata({
+  params,
+}: {
+  params: Promise<{ locale: string }>;
+}) {
+  const locale = (await params).locale as Locale;
+  return pageMetadata({
+    locale,
+    paths: localePaths("/preuzmi"),
+    title: "Preuzmi Android aplikaciju",
+    description:
+      "Preuzmi Tražim za Android. Instalacija traži dozvolu za nepoznate izvore.",
+    // Install instructions, not a local-search page.
+    noindex: true,
+  });
+}
 
 export default async function PreuzmiPage({
   params,
@@ -19,6 +31,7 @@ export default async function PreuzmiPage({
 
   return (
     <main className="mx-auto max-w-3xl space-y-6 px-4 py-10">
+      <SetAlternates paths={localePaths("/preuzmi")} />
       <header className="space-y-4">
         <h1 className="text-3xl font-extrabold tracking-tight text-balance sm:text-4xl">
           Preuzmi Android aplikaciju

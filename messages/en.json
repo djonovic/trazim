@@ -14,7 +14,9 @@
     "servicesDescription": "180+ services, from plumbers and electricians to psychologists and language lessons, in every town in Montenegro.",
     "citiesTitle": "Cities",
     "citiesDescription": "Services in all 25 municipalities of Montenegro: Podgorica, Nikšić, Budva, Bar, Herceg Novi, Kotor and more.",
-    "profileDescription": "{rating}{description}",
+    "profileKeyword": "{service} in {city}",
+    "profileDescription": "{keyword}. {rating}{description}",
+    "profileFallback": "Compare prices and reviews and get in touch directly.",
     "pricesTitle": "Service prices in Montenegro {year}",
     "pricesDescription": "What tradespeople, tutors, beauty and other services cost in Montenegro. Average prices from business price lists on Tražim.",
     "priceTitle": "How much does {service} cost{city}? Prices {year}",
@@ -234,6 +236,7 @@
   "Cities": {
     "heading": "Cities",
     "subheading": "Every municipality in Montenegro, by region",
+    "pageHeading": "Local services {place}",
     "popularIn": "Popular services in {locative}",
     "allIn": "All businesses in {locative}",
     "settlements": "Towns & villages"

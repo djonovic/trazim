@@ -14,7 +14,9 @@
     "servicesDescription": "Более 180 услуг: от сантехников и электриков до психологов и уроков языков, во всех городах Черногории.",
     "citiesTitle": "Города",
     "citiesDescription": "Услуги во всех 25 общинах Черногории: Подгорица, Никшич, Будва, Бар, Херцег-Нови, Котор и другие.",
-    "profileDescription": "{rating}{description}",
+    "profileKeyword": "{service} {city}",
+    "profileDescription": "{keyword}. {rating}{description}",
+    "profileFallback": "Сравните цены и отзывы и свяжитесь напрямую.",
     "pricesTitle": "Цены на услуги в Черногории {year}",
     "pricesDescription": "Сколько стоят мастера, репетиторы, красота и другие услуги в Черногории. Средние цены из прайс-листов бизнесов на Tražim.",
     "priceTitle": "Сколько стоит {service}{city}? Цены {year}",
@@ -234,6 +236,7 @@
   "Cities": {
     "heading": "Города",
     "subheading": "Все общины Черногории по регионам",
+    "pageHeading": "Мастера и услуги {place}",
     "popularIn": "Популярные услуги: {locative}",
     "allIn": "Все бизнесы: {locative}",
     "settlements": "Посёлки"

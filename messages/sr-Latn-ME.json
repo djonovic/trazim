@@ -14,7 +14,9 @@
     "servicesDescription": "Preko 180 usluga: od vodoinstalatera i električara do psihologa i časova jezika, u svim gradovima Crne Gore.",
     "citiesTitle": "Gradovi",
     "citiesDescription": "Usluge u svih 25 opština Crne Gore: Podgorica, Nikšić, Budva, Bar, Herceg Novi, Kotor i drugi.",
-    "profileDescription": "{rating}{description}",
+    "profileKeyword": "{service} {city}",
+    "profileDescription": "{keyword}. {rating}{description}",
+    "profileFallback": "Uporedi cijene i recenzije i kontaktiraj direktno.",
     "pricesTitle": "Cijene usluga u Crnoj Gori {year}",
     "pricesDescription": "Koliko koštaju majstori, časovi, ljepota i druge usluge u Crnoj Gori. Prosječne cijene iz cjenovnika biznisa na Tražim.",
     "priceTitle": "Koliko košta {service}{city}? Cjenovnik {year}",
@@ -234,6 +236,7 @@
   "Cities": {
     "heading": "Gradovi",
     "subheading": "Sve opštine Crne Gore, po regionima",
+    "pageHeading": "Majstori i usluge {place}",
     "popularIn": "Popularne usluge {locative}",
     "allIn": "Svi biznisi {locative}",
     "settlements": "Mjesta"

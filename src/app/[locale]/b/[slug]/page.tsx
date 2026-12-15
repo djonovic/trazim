@@ -71,6 +71,29 @@ const schemaDays = [
   "Sunday",
 ];
 
+/**
+ * Keep the business name when it already says the service and the town
+ * ("Vodoinstalater Podgorica" must not become "Vodoinstalater Podgorica:
+ * Vodoinstalater Podgorica"). `keyword` is the "Service Grad" phrase.
+ */
+function profileTitle(
+  name: string,
+  service: string | null,
+  city: string,
+  keyword: string,
+  locale: Locale,
+) {
+  if (!service) return `${name}, ${city}`;
+  const tag = locale === "sr-Latn-ME" ? "sr" : locale;
+  const hay = name.toLocaleLowerCase(tag);
+  if (
+    hay.includes(service.toLocaleLowerCase(tag)) &&
+    hay.includes(city.toLocaleLowerCase(tag))
+  )
+    return name;
+  return `${name}: ${keyword}`;
+}
+
 async function load(slug: string) {
   const business = await getBusinessProfile(slug);
   if (!business) notFound();
@@ -101,28 +124,34 @@ export async function generateMetadata({
   params,
 }: PageProps<"/[locale]/b/[slug]">) {
   const { locale, slug } = await params;
-  const { business, city } = await load(slug);
-  const t = await getTranslations({
-    locale: locale as Locale,
-    namespace: "Metadata",
-  });
+  const { business, city, primaryService } = await load(slug);
+  const loc = locale as Locale;
+  const t = await getTranslations({ locale: loc, namespace: "Metadata" });
+  const serviceName = primaryService ? tr(primaryService, "name", loc) : null;
+  const cityName = tr(city, "name", loc);
+  const keyword = serviceName
+    ? t("profileKeyword", { service: serviceName, city: cityName })
+    : cityName;
   const rating = business.rating_count
     ? t("listingRating", {
         rating: Number(business.rating_avg).toFixed(1),
         count: business.rating_count,
       })
     : "";
+  const snippet = (business.description ?? "").replace(/\s+/g, " ").trim();
+  let description = t("profileDescription", {
+    keyword,
+    rating,
+    description: snippet || t("profileFallback"),
+  });
+  if (description.length > 170)
+    description = `${description.slice(0, 167).trimEnd()}…`;
   const meta = pageMetadata({
     image: false,
-    locale: locale as Locale,
+    locale: loc,
     paths: localePaths({ pathname: "/b/[slug]", params: { slug } }),
-    title: `${business.name}, ${tr(city, "name", locale as Locale)}`,
-    description: t("profileDescription", {
-      rating,
-      description: (business.description ?? "")
-        .replace(/\s+/g, " ")
-        .slice(0, 150),
-    }),
+    title: profileTitle(business.name, serviceName, cityName, keyword, loc),
+    description,
     // New, unmoderated profiles stay out of the index until reviewed.
     noindex: business.moderated_at == null,
   });
@@ -219,6 +248,26 @@ export default async function BusinessPage({
     slots: business.business_hours.filter((h) => h.weekday === d),
   }));
   const hasHours = business.business_hours.length > 0;
+  // 24h businesses show "Hitno 24h" on the page, so the schema says the same
+  // instead of a shorter weekly schedule. No hours at all: omit the field.
+  const openingHoursSpecification = business.emergency_24h
+    ? WEEKDAYS.map((d) => ({
+        "@type": "OpeningHoursSpecification" as const,
+        dayOfWeek: schemaDays[d],
+        opens: "00:00",
+        closes: "23:59",
+      }))
+    : hasHours
+      ? business.business_hours.map((h) => ({
+          "@type": "OpeningHoursSpecification" as const,
+          dayOfWeek: schemaDays[h.weekday],
+          opens: formatTime(h.opens_at),
+          closes: formatTime(h.closes_at),
+        }))
+      : null;
+  const sameAs = [business.website, business.instagram].filter(
+    (v): v is string => Boolean(v),
+  );
 
   const priceLabel = (item: (typeof business.priceList)[number]) => {
     const unit = tu(item.unit);
@@ -254,7 +303,11 @@ export default async function BusinessPage({
             name: business.name,
             url: profileUrl,
             description: business.description ?? undefined,
-            image: business.photos.map((p) => p.url),
+            // Phone numbers are revealed on click and are not in the HTML.
+            // Schema has to match the visible page, so telephone stays off.
+            ...(business.photos.length
+              ? { image: business.photos.map((p) => p.url) }
+              : {}),
             address: {
               "@type": "PostalAddress",
               streetAddress: business.address ?? undefined,
@@ -270,10 +323,14 @@ export default async function BusinessPage({
                   },
                 }
               : {}),
-            areaServed: areaCities.map((c) => ({
-              "@type": "City",
-              name: c.name_me,
-            })),
+            ...(areaCities.length
+              ? {
+                  areaServed: areaCities.map((c) => ({
+                    "@type": "City",
+                    name: c.name_me,
+                  })),
+                }
+              : {}),
             ...(business.rating_count
               ? {
                   aggregateRating: {
@@ -296,19 +353,8 @@ export default async function BusinessPage({
                   })),
                 }
               : {}),
-            ...(hasHours
-              ? {
-                  openingHoursSpecification: business.business_hours.map(
-                    (h) => ({
-                      "@type": "OpeningHoursSpecification",
-                      dayOfWeek: schemaDays[h.weekday],
-                      opens: formatTime(h.opens_at),
-                      closes: formatTime(h.closes_at),
-                    }),
-                  ),
-                }
-              : {}),
-            sameAs: [business.website, business.instagram].filter(Boolean),
+            ...(openingHoursSpecification ? { openingHoursSpecification } : {}),
+            ...(sameAs.length ? { sameAs } : {}),
           },
           breadcrumbList(crumbs),
         ]}
@@ -399,7 +445,14 @@ export default async function BusinessPage({
               {allServices.map((s) => (
                 <li key={s.id}>
                   <a
-                    href={serviceCityHref(s, city.slug)}
+                    href={
+                      indexable.combo(s.id, city)
+                        ? serviceCityHref(s, city.slug)
+                        : path({
+                            pathname: "/usluge/[service]",
+                            params: { service: serviceSlug(s, locale) },
+                          })
+                    }
                     className="inline-flex h-9 items-center rounded-full bg-secondary px-4 text-sm font-medium text-secondary-foreground hover:bg-accent"
                   >
                     {tr(s, "name", locale)}

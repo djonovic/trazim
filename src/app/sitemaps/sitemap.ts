@@ -11,7 +11,10 @@ import { publicDb, photoUrl } from "@/lib/supabase/public";
 import { fetchAll } from "@/lib/supabase/errors";
 
 /** Bump when indexability rules change so listing lastmod moves forward. */
-export const SITEMAP_REVISION = "2026-11-19T00:00:00.000Z";
+export const SITEMAP_REVISION = "2026-12-15T00:00:00.000Z";
+
+/** Google allows 50,000 URLs per sitemap file. */
+export const SITEMAP_URL_LIMIT = 50_000;
 
 // Sitemaps by page type (/sitemaps/sitemap/{id}.xml), listed in /sitemap.xml
 // and robots.txt. Only indexable URLs: the same rules as the pages' noindex
@@ -30,8 +33,42 @@ type SitemapId = (typeof SITEMAP_IDS)[number];
 
 export const revalidate = 3600;
 
-export async function generateSitemaps() {
-  return SITEMAP_IDS.map((id) => ({ id }));
+export function sitemapIdsFor(base: string, urlCount: number) {
+  const parts = Math.max(1, Math.ceil(urlCount / SITEMAP_URL_LIMIT));
+  if (parts === 1) return [base];
+  return Array.from({ length: parts }, (_, i) => `${base}-${i + 1}`);
+}
+
+export function sliceSitemap<T>(id: string, base: string, entries: T[]) {
+  if (id === base) return entries.slice(0, SITEMAP_URL_LIMIT);
+  const part = Number(id.slice(base.length + 1));
+  if (!Number.isInteger(part) || part < 1) return [];
+  const start = (part - 1) * SITEMAP_URL_LIMIT;
+  return entries.slice(start, start + SITEMAP_URL_LIMIT);
+}
+
+function sectionBase(id: string): SitemapId | null {
+  if ((SITEMAP_IDS as readonly string[]).includes(id)) return id as SitemapId;
+  return (
+    SITEMAP_IDS.find((candidate) => id.startsWith(`${candidate}-`)) ?? null
+  );
+}
+
+const revisionDate = () => new Date(SITEMAP_REVISION);
+
+function lastmodOf(entries: MetadataRoute.Sitemap) {
+  let max = 0;
+  for (const entry of entries) {
+    const value = entry.lastModified;
+    const time =
+      value instanceof Date
+        ? value.getTime()
+        : value
+          ? Date.parse(String(value))
+          : 0;
+    if (time > max) max = time;
+  }
+  return new Date(max || Date.parse(SITEMAP_REVISION)).toISOString();
 }
 
 type Href = Parameters<typeof getPathname>[0]["href"];
@@ -94,10 +131,7 @@ function relatedIds(city: City, cities: City[]) {
 const latest = (dates: string[]) =>
   dates.length ? new Date(dates.reduce((a, b) => (a > b ? a : b))) : undefined;
 
-export default async function sitemap(props: {
-  id: Promise<string>;
-}): Promise<MetadataRoute.Sitemap> {
-  const id = (await props.id) as SitemapId;
+async function buildEntries(id: SitemapId): Promise<MetadataRoute.Sitemap> {
   const { services, cities } = await getTaxonomy();
 
   switch (id) {
@@ -126,7 +160,9 @@ export default async function sitemap(props: {
             ] as const)
           : []),
       ];
-      return pages.flatMap((href) => localized(href));
+      return pages.flatMap((href) =>
+        localized(href, { lastModified: revisionDate() }),
+      );
     }
 
     case "services":
@@ -228,14 +264,21 @@ export default async function sitemap(props: {
         const key = `${stat.service_id}:${stat.city_key}`;
         if (!service || city === undefined || seen.has(key)) return [];
         seen.add(key);
-        return localized((locale) => ({
-          pathname: "/cijene/[slug]",
-          params: {
-            slug: city
-              ? `${serviceSlug(service, locale)}-${city.slug}`
-              : serviceSlug(service, locale),
+        return localized(
+          (locale) => ({
+            pathname: "/cijene/[slug]",
+            params: {
+              slug: city
+                ? `${serviceSlug(service, locale)}-${city.slug}`
+                : serviceSlug(service, locale),
+            },
+          }),
+          {
+            lastModified: stat.computed_at
+              ? new Date(stat.computed_at)
+              : revisionDate(),
           },
-        }));
+        );
       });
     }
 
@@ -266,7 +309,7 @@ export default async function sitemap(props: {
             pathname: "/poslovi/[service]",
             params: { service: serviceSlug(service, locale) },
           }),
-          { lastModified: latest(dates) },
+          { lastModified: latest(dates) ?? revisionDate() },
         );
       });
       const cityPages = [...pairs].flatMap(([pair, created]) => {
@@ -282,11 +325,41 @@ export default async function sitemap(props: {
               city: city.slug,
             },
           }),
-          created ? { lastModified: new Date(created) } : {},
+          {
+            lastModified: created ? new Date(created) : revisionDate(),
+          },
         );
       });
       return [...servicePages, ...cityPages];
     }
   }
   return [];
+}
+
+/** Ids and real lastmod values for /sitemap.xml. One file stays ≤ 50,000 URLs. */
+export async function sitemapIndex() {
+  const sections: { id: string; lastmod: string }[] = [];
+  for (const base of SITEMAP_IDS) {
+    const entries = await buildEntries(base);
+    for (const id of sitemapIdsFor(base, entries.length)) {
+      sections.push({
+        id,
+        lastmod: lastmodOf(sliceSitemap(id, base, entries)),
+      });
+    }
+  }
+  return sections;
+}
+
+export async function generateSitemaps() {
+  return (await sitemapIndex()).map((section) => ({ id: section.id }));
+}
+
+export default async function sitemap(props: {
+  id: Promise<string>;
+}): Promise<MetadataRoute.Sitemap> {
+  const id = await props.id;
+  const base = sectionBase(id);
+  if (!base) return [];
+  return sliceSitemap(id, base, await buildEntries(base));
 }

@@ -19,6 +19,8 @@ import "../globals.css";
 const manrope = Manrope({
   variable: "--font-sans",
   subsets: ["latin", "latin-ext", "cyrillic"],
+  // Swap so text paints before the font file arrives (avoids invisible text).
+  display: "swap",
 });
 
 export function generateStaticParams() {
