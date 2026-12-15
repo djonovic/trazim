@@ -91,18 +91,28 @@ export default async function CityPage({
   const name = tr(city, "name", locale);
   const locative = cityLocative(city, locale);
 
-  // Services offered here, most businesses first (links only to
-  // combinations that have businesses; the rest are noindex).
-  const popular = services
-    .filter((s) => indexable.combo(s.id, city))
-    .sort(
-      (a, b) =>
-        indexable.comboCount(b.id, city.id) -
-          indexable.comboCount(a.id, city.id) ||
-        (POPULAR_SERVICE_SLUGS.indexOf(a.slug_me) + 1 || 999) -
-          (POPULAR_SERVICE_SLUGS.indexOf(b.slug_me) + 1 || 999),
-    )
-    .slice(0, 16);
+  // Links only to combinations with a local business (others are noindex).
+  // Popular searches (vodoinstalater, električar, …) stay linked even when a
+  // town has only one profile for them.
+  const offered = services.filter((s) => indexable.combo(s.id, city));
+  const pinned = new Set(
+    POPULAR_SERVICE_SLUGS.flatMap((slug) => {
+      const match = offered.find((s) => s.slug_me === slug);
+      return match ? [match.id] : [];
+    }),
+  );
+  const popular = [
+    ...POPULAR_SERVICE_SLUGS.flatMap((slug) =>
+      offered.filter((s) => s.slug_me === slug),
+    ),
+    ...offered
+      .filter((s) => !pinned.has(s.id))
+      .sort(
+        (a, b) =>
+          indexable.comboCount(b.id, city.id) -
+          indexable.comboCount(a.id, city.id),
+      ),
+  ].slice(0, 24);
 
   const crumbs = [
     { name: tc("siteName"), href: path("/") },
@@ -156,7 +166,7 @@ export default async function CityPage({
       <header className="space-y-3">
         <Breadcrumbs items={crumbs} />
         <h1 className="text-3xl font-extrabold tracking-tight sm:text-4xl">
-          {name}
+          {t("pageHeading", { place: cityPhrase(city, locale).trim() })}
         </h1>
         <p className="text-muted-foreground">
           {tc("profiles", { count: businesses.length })}

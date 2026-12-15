@@ -19,12 +19,29 @@ const PRIVATE_ROUTES = [
  * with it stay crawlable. "$" anchors the whole URL including the query, so
  * "/pretraga?q=…" needs its own rule.
  */
+/** "/poruke/…" and "/odjava-mejlova/…" per locale. The id/token stays private. */
+const PRIVATE_PREFIXES = routing.locales.flatMap((locale) =>
+  (
+    [
+      getPathname({
+        locale,
+        href: { pathname: "/poruke/[id]", params: { id: "x" } },
+      }),
+      getPathname({
+        locale,
+        href: { pathname: "/odjava-mejlova/[token]", params: { token: "x" } },
+      }),
+    ] as const
+  ).map((path) => `${path.slice(0, path.lastIndexOf("/"))}/`),
+);
+
 const disallow = [
   "/api/",
   "/r/",
   "/plati/",
   "/en/plati/",
   "/ru/plati/",
+  ...PRIVATE_PREFIXES,
   ...routing.locales.flatMap((locale) =>
     PRIVATE_ROUTES.flatMap((href) => {
       const path = getPathname({ locale, href });

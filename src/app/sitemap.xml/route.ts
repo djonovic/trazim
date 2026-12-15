@@ -1,21 +1,20 @@
 import { siteUrl } from "@/lib/env";
-import { SITEMAP_IDS, SITEMAP_REVISION } from "../sitemaps/sitemap";
+import { sitemapIndex } from "../sitemaps/sitemap";
 
-// Sitemap index: points to the per-type sitemaps in /sitemaps/sitemap/{id}.xml.
-// lastmod is at least the indexability revision so a rule change is visible
-// even when this handler is prerendered.
+// Sitemap index. lastmod is the newest URL in that file, not the time this
+// handler ran, so a rebuild does not pretend every sitemap changed.
 export const revalidate = 3600;
 
-export function GET() {
-  const now = new Date(
-    Math.max(Date.now(), Date.parse(SITEMAP_REVISION)),
-  ).toISOString();
+export async function GET() {
+  const sections = await sitemapIndex();
   const body = `<?xml version="1.0" encoding="UTF-8"?>
 <sitemapindex xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
-${SITEMAP_IDS.map(
-  (id) =>
-    `  <sitemap><loc>${new URL(`/sitemaps/sitemap/${id}.xml`, siteUrl)}</loc><lastmod>${now}</lastmod></sitemap>`,
-).join("\n")}
+${sections
+  .map((section) => {
+    const loc = new URL(`/sitemaps/sitemap/${section.id}.xml`, siteUrl);
+    return `  <sitemap><loc>${loc}</loc><lastmod>${section.lastmod}</lastmod></sitemap>`;
+  })
+  .join("\n")}
 </sitemapindex>
 `;
   return new Response(body, {

@@ -3,11 +3,12 @@ import { getCoverage } from "@/lib/queries/businesses";
 import { getTaxonomy, type City } from "@/lib/queries/taxonomy";
 
 /**
- * A service×city page is indexable only with at least this many distinct
- * businesses whose home city is that place. Service-area rows (a business
- * that covers the whole country) do not count.
+ * A service×city page is indexable with at least this many businesses whose
+ * home city is that place. Zero stays noindex. A business that only lists the
+ * town in its service area does not count: one nationwide profile would
+ * otherwise create a near-copy page for every town.
  */
-export const MIN_LOCAL_BUSINESSES = 3;
+export const MIN_LOCAL_BUSINESSES = 1;
 
 /**
  * One source of truth for "does this page have real content?", shared by the

@@ -78,7 +78,9 @@ function Booked({
           <img
             src={banner.logoUrl}
             alt={banner.advertiser}
-            className="h-16 w-fit max-w-full rounded-2xl bg-white object-contain p-2.5 shadow-sm"
+            width={160}
+            height={64}
+            className="h-16 w-auto max-w-full rounded-2xl bg-white object-contain p-2.5 shadow-sm"
           />
         )}
         <span
