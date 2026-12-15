@@ -72,11 +72,12 @@ export function Gallery({ photos, name }: { photos: Photo[]; name: string }) {
                 fill
                 sizes={
                   i === 0 && count !== 2
-                    ? "(min-width: 1024px) 640px, 100vw"
-                    : "(min-width: 1024px) 320px, 50vw"
+                    ? "(min-width: 1024px) 640px, calc(100vw - 2rem)"
+                    : "(min-width: 1024px) 320px, calc(50vw - 1.5rem)"
                 }
                 className="object-cover transition-transform hover:scale-[1.02]"
-                priority={i === 0}
+                preload={i === 0}
+                fetchPriority={i === 0 ? "high" : "auto"}
               />
             </button>
             {i === shown.length - 1 && photos.length > shown.length && (

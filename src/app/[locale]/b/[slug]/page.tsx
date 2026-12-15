@@ -19,7 +19,7 @@ import { OpenNowBadge } from "@/components/business/open-now-badge";
 import { Rating } from "@/components/business/rating";
 import { ReviewList } from "@/components/business/review-list";
 import { ReportButton } from "@/components/reviews/report-button";
-import { ReviewComposer } from "@/components/reviews/review-composer";
+import { ReviewComposerSlot } from "@/components/reviews/review-composer-slot";
 import { ReviewPhotos } from "@/components/reviews/review-photos";
 import { ShareButton } from "@/components/business/share-button";
 import { ViewTracker } from "@/components/business/view-tracker";
@@ -567,7 +567,7 @@ export default async function BusinessPage({
                   size="lg"
                 />
               )}
-              <ReviewComposer
+              <ReviewComposerSlot
                 businessId={business.id}
                 businessName={business.name}
                 ownerId={business.owner_id}

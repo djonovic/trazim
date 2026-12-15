@@ -141,7 +141,7 @@ export function ResultsList({
         </div>
       ) : (
         <ul className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
-          {visible.map((b, i) => (
+          {visible.map((b) => (
             <li key={b.id} className="flex">
               <div className="flex w-full [&>a]:w-full">
                 <BusinessCard
@@ -150,7 +150,6 @@ export function ResultsList({
                   serviceNames={b.serviceIds
                     .map((id) => serviceNames[id])
                     .filter(Boolean)}
-                  priority={i < 3}
                 />
               </div>
             </li>

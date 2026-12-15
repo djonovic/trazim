@@ -53,7 +53,8 @@ export function BusinessCard({
             fill
             sizes="(min-width: 1024px) 360px, (min-width: 640px) 50vw, 112px"
             className="object-cover"
-            priority={priority}
+            preload={priority}
+            fetchPriority={priority ? "high" : "auto"}
           />
         ) : (
           <div className="flex h-full items-center justify-center bg-linear-to-br from-secondary to-accent text-3xl font-extrabold text-primary/40 sm:text-4xl">

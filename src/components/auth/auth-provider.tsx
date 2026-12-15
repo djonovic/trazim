@@ -7,8 +7,8 @@ import {
   use,
   useCallback,
   useEffect,
-  useMemo,
   useState,
+  type ComponentType,
   type ReactNode,
 } from "react";
 import {
@@ -17,8 +17,6 @@ import {
   DialogDescription,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { createClient } from "@/lib/supabase/client";
-import { LoginForm } from "./login-form";
 
 type LoginOptions = {
   /** Contextual title, e.g. "Tvoja recenzija je spremna". */
@@ -36,35 +34,65 @@ const AuthContext = createContext<{
 
 export const useAuth = () => use(AuthContext);
 
+/** Supabase stores the session in a cookie named sb-<ref>-auth-token. */
+function hasAuthCookie() {
+  return document.cookie.split(";").some((part) => {
+    const name = part.trim().split("=")[0] ?? "";
+    return name.includes("-auth-token");
+  });
+}
+
 /**
  * Session state lives in the browser so public pages stay static; the server
- * only reads the session on /panel and other private routes.
+ * only reads the session on /panel and other private routes. The Supabase
+ * client loads only when a session cookie is already present or the visitor
+ * opens the sign-in dialog.
  */
 export function AuthProvider({ children }: { children: ReactNode }) {
   const t = useTranslations("Auth");
-  const supabase = useMemo(() => createClient(), []);
   const [user, setUser] = useState<User | null>(null);
-  const [ready, setReady] = useState(false);
+  // Anonymous visitors are ready immediately. A session cookie is resolved
+  // below; until then `user` stays null and the signed-out UI is correct.
+  const [ready, setReady] = useState(true);
   const [login, setLogin] = useState<(LoginOptions & { next: string }) | null>(
     null,
   );
+  const [LoginForm, setLoginForm] = useState<ComponentType<{
+    next: string;
+  }> | null>(null);
 
   useEffect(() => {
-    supabase.auth.getUser().then(({ data }) => {
+    if (!hasAuthCookie()) return;
+    let cancelled = false;
+    let unsubscribe = () => {};
+    void import("@/lib/supabase/client").then(async ({ createClient }) => {
+      if (cancelled) return;
+      const supabase = createClient();
+      const { data } = await supabase.auth.getUser();
+      if (cancelled) return;
       setUser(data.user);
       setReady(true);
+      const { data: sub } = supabase.auth.onAuthStateChange(
+        (_event, session) => {
+          setUser(session?.user ?? null);
+          setReady(true);
+        },
+      );
+      unsubscribe = () => sub.subscription.unsubscribe();
     });
-    const { data } = supabase.auth.onAuthStateChange((_event, session) => {
-      setUser(session?.user ?? null);
-      setReady(true);
-    });
-    return () => data.subscription.unsubscribe();
-  }, [supabase]);
+    return () => {
+      cancelled = true;
+      unsubscribe();
+    };
+  }, []);
 
   const openLogin = useCallback((options: LoginOptions = {}) => {
     setLogin({
       ...options,
       next: options.next ?? window.location.pathname + window.location.search,
+    });
+    void import("./login-form").then((mod) => {
+      setLoginForm(() => mod.LoginForm);
     });
   }, []);
 
@@ -84,7 +112,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
               {login?.description ?? t("subtitle")}
             </DialogDescription>
           </div>
-          {login && <LoginForm next={login.next} />}
+          {login && LoginForm && <LoginForm next={login.next} />}
         </DialogContent>
       </Dialog>
     </AuthContext>

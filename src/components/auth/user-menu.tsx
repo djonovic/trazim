@@ -8,30 +8,37 @@ import {
   UserRound,
 } from "lucide-react";
 import { useTranslations } from "next-intl";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { accountLabel } from "@trazim/shared";
 import { Link } from "@/i18n/navigation";
-import { createClient } from "@/lib/supabase/client";
 import { useAuth } from "./auth-provider";
 
 export function UserMenu() {
   const t = useTranslations("Auth");
-  const { user, ready, openLogin } = useAuth();
+  const { user, openLogin } = useAuth();
   const [open, setOpen] = useState(false);
   const [adminFor, setAdminFor] = useState<string | null>(null);
   const ref = useRef<HTMLDivElement>(null);
-  const supabase = useMemo(() => createClient(), []);
 
   // Admin link only for admins (RLS lets users read their own profile).
+  // The client loads with the session, not on anonymous page views.
   useEffect(() => {
     if (!user) return;
-    supabase
-      .from("profiles")
-      .select("role")
-      .eq("id", user.id)
-      .maybeSingle()
-      .then(({ data }) => setAdminFor(data?.role === "admin" ? user.id : null));
-  }, [supabase, user]);
+    let cancelled = false;
+    void import("@/lib/supabase/client").then(({ createClient }) => {
+      void createClient()
+        .from("profiles")
+        .select("role")
+        .eq("id", user.id)
+        .maybeSingle()
+        .then(({ data }) => {
+          if (!cancelled) setAdminFor(data?.role === "admin" ? user.id : null);
+        });
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [user]);
   const isAdmin = user != null && adminFor === user.id;
 
   useEffect(() => {
@@ -43,9 +50,8 @@ export function UserMenu() {
     return () => document.removeEventListener("click", close);
   }, [open]);
 
-  // Reserve the space while the session loads to avoid layout shift.
-  if (!ready) return <span className="size-10" aria-hidden />;
-
+  // Signed-out markup is the server HTML, so anonymous visits don't shift
+  // when the session check finishes. A signed-in visitor replaces it.
   if (!user) {
     return (
       <button

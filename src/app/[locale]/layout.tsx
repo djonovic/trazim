@@ -17,11 +17,25 @@ import { POPULAR_CITY_SLUGS, POPULAR_SERVICE_SLUGS } from "@/lib/popular";
 import { getTaxonomy, serviceSlug } from "@/lib/queries/taxonomy";
 import "../globals.css";
 
-const manrope = Manrope({
-  variable: "--font-sans",
-  subsets: ["latin", "latin-ext", "cyrillic"],
-  // Swap so text paints before the font file arrives (avoids invisible text).
+// Swap so text paints before the font file arrives. Subsets follow the
+// locale so a Montenegrin page does not preload Cyrillic (and a Russian page
+// does not preload Latin Extended). next/font options must be inline.
+const manropeLatin = Manrope({
+  subsets: ["latin", "latin-ext"],
   display: "swap",
+  adjustFontFallback: true,
+  variable: "--font-sans",
+  preload: true,
+});
+const manropeRu = Manrope({
+  subsets: ["latin", "cyrillic"],
+  display: "swap",
+  adjustFontFallback: true,
+  variable: "--font-sans",
+  // The Latin font above is what Montenegrin and English pages render.
+  // Preloading this one as well would download Cyrillic on those pages.
+  // Russian pages still use the face; the browser fetches it from CSS.
+  preload: false,
 });
 
 export function generateStaticParams() {
@@ -71,7 +85,10 @@ export default async function LocaleLayout({
   });
 
   return (
-    <html lang={locale} className={`${manrope.variable} h-full antialiased`}>
+    <html
+      lang={locale}
+      className={`${locale === "ru" ? manropeRu.variable : manropeLatin.variable} h-full antialiased`}
+    >
       <body className="flex min-h-full flex-col">
         <NextIntlClientProvider>
           <AlternatesProvider>
