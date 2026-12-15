@@ -3,6 +3,7 @@ import { Manrope } from "next/font/google";
 import { notFound } from "next/navigation";
 import { hasLocale, NextIntlClientProvider } from "next-intl";
 import { getTranslations, setRequestLocale } from "next-intl/server";
+import { GoogleAnalytics } from "@next/third-parties/google";
 import { Analytics } from "@vercel/analytics/next";
 import { AuthProvider } from "@/components/auth/auth-provider";
 import { AlternatesProvider } from "@/components/layout/alternates";
@@ -10,7 +11,7 @@ import { SiteFooter } from "@/components/layout/site-footer";
 import { SiteHeader } from "@/components/layout/site-header";
 import { SearchProvider } from "@/components/search/search-dialog";
 import { routing } from "@/i18n/routing";
-import { siteUrl } from "@/lib/env";
+import { gaId, siteUrl } from "@/lib/env";
 import { tr } from "@/lib/i18n-fields";
 import { POPULAR_CITY_SLUGS, POPULAR_SERVICE_SLUGS } from "@/lib/popular";
 import { getTaxonomy, serviceSlug } from "@/lib/queries/taxonomy";
@@ -85,6 +86,7 @@ export default async function LocaleLayout({
           </AlternatesProvider>
         </NextIntlClientProvider>
         <Analytics />
+        {gaId ? <GoogleAnalytics gaId={gaId} /> : null}
       </body>
     </html>
   );

@@ -383,6 +383,7 @@ export default async function BusinessPage({
                 cityId={city.id}
                 businessId={business.id}
                 businessName={business.name}
+                slug={business.slug}
               />
             </div>
           )}
@@ -561,10 +562,12 @@ export default async function BusinessPage({
               channels={business.channels}
               website={business.website}
               instagram={business.instagram}
+              slug={business.slug}
             />
             <MessageButton
               businessId={business.id}
               ownerId={business.owner_id}
+              slug={business.slug}
             />
             {primaryService && (
               <InquiryButton
@@ -572,6 +575,7 @@ export default async function BusinessPage({
                 cityId={city.id}
                 businessId={business.id}
                 businessName={business.name}
+                slug={business.slug}
                 variant="outline"
               />
             )}
@@ -628,12 +632,17 @@ export default async function BusinessPage({
       {/* Mobile: sticky contact bar */}
       <div className="fixed inset-x-0 bottom-0 z-30 border-t bg-background/95 p-3 backdrop-blur lg:hidden">
         <div className="mx-auto flex max-w-6xl flex-col gap-2">
-          <MessageButton businessId={business.id} ownerId={business.owner_id} />
+          <MessageButton
+            businessId={business.id}
+            ownerId={business.owner_id}
+            slug={business.slug}
+          />
           <ContactButtons
             businessId={business.id}
             channels={business.channels}
             website={business.website}
             instagram={business.instagram}
+            slug={business.slug}
             layout="bar"
           />
         </div>

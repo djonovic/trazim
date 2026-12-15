@@ -6,15 +6,18 @@ import { useState, useTransition } from "react";
 import { openConversation } from "@/app/actions/messages";
 import { useAuth } from "@/components/auth/auth-provider";
 import { useRouter } from "@/i18n/navigation";
+import { trackContactClick } from "@/lib/analytics";
 import { cn } from "@/lib/utils";
 
 export function MessageButton({
   businessId,
   ownerId,
+  slug,
   className,
 }: {
   businessId: string;
   ownerId: string | null;
+  slug: string;
   className?: string;
 }) {
   const t = useTranslations("Profile");
@@ -28,6 +31,7 @@ export function MessageButton({
 
   function open() {
     if (!ready || pending) return;
+    trackContactClick(slug, "message");
     if (!user) {
       openLogin({
         title: t("messageLoginTitle"),

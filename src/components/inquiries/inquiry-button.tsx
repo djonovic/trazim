@@ -4,6 +4,7 @@ import { Loader2, Send } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useEffect, useState, useTransition } from "react";
 import { createInquiry, type InquiryInput } from "@/app/actions/inquiries";
+import { trackContactClick } from "@/lib/analytics";
 import { useAuth } from "@/components/auth/auth-provider";
 import { Link } from "@/i18n/navigation";
 import {
@@ -57,6 +58,7 @@ export function InquiryButton({
   cityId,
   businessId,
   businessName,
+  slug,
   services,
   cities = [],
   variant = "primary",
@@ -66,6 +68,8 @@ export function InquiryButton({
   cityId?: number;
   businessId?: string;
   businessName?: string;
+  /** Profile slug. When set, opening the form tracks a contact click. */
+  slug?: string;
   /** Options when the service isn't fixed by the page. */
   services?: Option[];
   /** Options when the town isn't fixed by the page. */
@@ -180,6 +184,7 @@ export function InquiryButton({
       <button
         type="button"
         onClick={() => {
+          if (slug) trackContactClick(slug, "inquiry");
           setError(null);
           setNotice(null);
           setDone(null);
