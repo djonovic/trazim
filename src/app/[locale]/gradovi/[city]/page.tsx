@@ -27,6 +27,7 @@ import {
 } from "@/lib/queries/taxonomy";
 import { getIndexability } from "@/lib/seo/indexable";
 import { breadcrumbList } from "@/lib/seo/jsonld";
+import { joinPhrase } from "@/lib/seo/service-guides";
 import { localePaths, pageMetadata } from "@/lib/seo/metadata";
 import { SPONSOR_SLOTS } from "@/lib/site";
 import { BannerLayout } from "@/components/layout/banner-layout";
@@ -113,6 +114,10 @@ export default async function CityPage({
           indexable.comboCount(a.id, city.id),
       ),
   ].slice(0, 24);
+  const popularNames = joinPhrase(
+    popular.slice(0, 6).map((s) => tr(s, "name", locale).toLowerCase()),
+    locale,
+  );
 
   const crumbs = [
     { name: tc("siteName"), href: path("/") },
@@ -228,6 +233,14 @@ export default async function CityPage({
           <ReviewList reviews={reviews} showBusiness cityNames={cityNames} />
         </Section>
       )}
+
+      <Section id="o-gradu" title={t("guideTitle", { locative })}>
+        <p className="max-w-prose leading-relaxed text-muted-foreground">
+          {popular.length > 0
+            ? t("guideIntro", { name, locative, services: popularNames })
+            : t("guideIntroEmpty", { name, locative })}
+        </p>
+      </Section>
     </BannerLayout>
   );
 }
