@@ -3,11 +3,11 @@ import { getTranslations, setRequestLocale } from "next-intl/server";
 import { BusinessGrid } from "@/components/business/business-grid";
 import { ResultsList } from "@/components/business/results-list";
 import { Breadcrumbs } from "@/components/common/breadcrumbs";
-import { Faq } from "@/components/common/faq";
 import { LinkGrid, Section } from "@/components/common/section";
 import { InquiryButton } from "@/components/inquiries/inquiry-button";
 import { SetAlternates } from "@/components/layout/alternates";
 import { JsonLd } from "@/components/seo/json-ld";
+import { ServiceSeo } from "@/components/seo/service-seo";
 import { getPathname } from "@/i18n/navigation";
 import { routing, type Locale } from "@/i18n/routing";
 import { tr } from "@/lib/i18n-fields";
@@ -21,6 +21,7 @@ import {
 } from "@/lib/queries/taxonomy";
 import { getIndexability } from "@/lib/seo/indexable";
 import { breadcrumbList, faqPage } from "@/lib/seo/jsonld";
+import { buildGuideCopy, guideWhere } from "@/lib/seo/service-guides";
 import { localePaths, pageMetadata } from "@/lib/seo/metadata";
 import { SPONSOR_SLOTS } from "@/lib/site";
 import { BannerLayout } from "@/components/layout/banner-layout";
@@ -80,6 +81,7 @@ export default async function ServicePage({
   const { service, businesses } = await load(locale, slug);
   const t = await getTranslations({ locale, namespace: "Services" });
   const tl = await getTranslations({ locale, namespace: "Listing" });
+  const tg = await getTranslations({ locale, namespace: "Guide" });
   const tc = await getTranslations({ locale, namespace: "Common" });
   const { cities } = await getTaxonomy();
   const [indexable, sponsored] = await Promise.all([
@@ -91,7 +93,15 @@ export default async function ServicePage({
   const path = (href: Parameters<typeof getPathname>[0]["href"]) =>
     getPathname({ locale, href });
 
-  const { faq, description } = await getServiceContent(service.id, locale);
+  const content = await getServiceContent(service.id, locale);
+  const seo = buildGuideCopy({
+    locale,
+    slug: service.slug_me,
+    serviceName: name,
+    where: guideWhere(locale, null),
+    dbDescription: content.description,
+    dbFaq: content.faq,
+  });
   const crumbs = [
     { name: tc("siteName"), href: path("/") },
     { name: tc("allOfMontenegro"), href: path("/usluge") },
@@ -125,7 +135,10 @@ export default async function ServicePage({
     >
       <SetAlternates paths={localePaths(hrefFor(service))} />
       <JsonLd
-        graph={[breadcrumbList(crumbs), ...(faq.length ? [faqPage(faq)] : [])]}
+        graph={[
+          breadcrumbList(crumbs),
+          ...(seo.faq.length ? [faqPage(seo.faq)] : []),
+        ]}
       />
       <header className="space-y-3">
         <Breadcrumbs items={crumbs} />
@@ -175,18 +188,19 @@ export default async function ServicePage({
         </Section>
       )}
 
-      {description && (
-        <Section title={tl("aboutTitle", { service: name.toLowerCase() })}>
-          <p className="max-w-prose leading-relaxed text-muted-foreground">
-            {description}
-          </p>
-        </Section>
-      )}
-      {faq.length > 0 && (
-        <Section title={tl("faqTitle")}>
-          <Faq items={faq} />
-        </Section>
-      )}
+      <ServiceSeo
+        aboutTitle={tl("aboutTitle", { service: name.toLowerCase() })}
+        intro={seo.intro}
+        pricesTitle={tg("pricesTitle")}
+        pricesDisclaimer={tg("pricesDisclaimer")}
+        pricesFallback={tg("pricesFallback")}
+        prices={seo.prices}
+        locale={locale}
+        jobLabel={tg("job")}
+        rangeLabel={tg("range")}
+        faqTitle={tl("faqTitle")}
+        faq={seo.faq}
+      />
     </BannerLayout>
   );
 }

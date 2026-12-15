@@ -7,11 +7,12 @@ import { ResultsList } from "@/components/business/results-list";
 import { ReviewList } from "@/components/business/review-list";
 import { Rating } from "@/components/business/rating";
 import { Breadcrumbs } from "@/components/common/breadcrumbs";
-import { Faq, type FaqItem } from "@/components/common/faq";
+import type { FaqItem } from "@/components/common/faq";
 import { LinkGrid, Section } from "@/components/common/section";
 import { InquiryButton } from "@/components/inquiries/inquiry-button";
 import { SetAlternates } from "@/components/layout/alternates";
 import { JsonLd } from "@/components/seo/json-ld";
+import { ServiceSeo } from "@/components/seo/service-seo";
 import { getPathname, Link } from "@/i18n/navigation";
 import type { Locale } from "@/i18n/routing";
 import { countPhraseMe, formatEur } from "@/lib/format";
@@ -36,9 +37,10 @@ import {
   type City,
   type Service,
 } from "@/lib/queries/taxonomy";
-import { breadcrumbList, businessItemList, faqPage } from "@/lib/seo/jsonld";
 import { getIndexability } from "@/lib/seo/indexable";
+import { breadcrumbList, businessItemList, faqPage } from "@/lib/seo/jsonld";
 import { localePaths, pageMetadata } from "@/lib/seo/metadata";
+import { buildGuideCopy, guideWhere } from "@/lib/seo/service-guides";
 import { SPONSOR_SLOTS } from "@/lib/site";
 import { BannerLayout } from "@/components/layout/banner-layout";
 
@@ -136,6 +138,7 @@ export async function ListingPage({
   if (page > pageCount) notFound();
 
   const t = await getTranslations({ locale, namespace: "Listing" });
+  const tg = await getTranslations({ locale, namespace: "Guide" });
   const tc = await getTranslations({ locale, namespace: "Common" });
   const tu = await getTranslations({ locale, namespace: "Units" });
   const { cities, regions, services, groups } = await getTaxonomy();
@@ -184,10 +187,21 @@ export async function ListingPage({
     ? rated.reduce((n, b) => n + b.rating * b.ratingCount, 0) / reviewCount
     : 0;
 
-  // FAQ: hand-written per service + generated from live data.
+  // FAQ: live numbers, then the written guide (or the database / generic
+  // fallback), then how to get in touch. The same list is in the FAQPage
+  // JSON-LD below.
   const price =
     pickPriceStat(priceStats, city.id) ?? pickPriceStat(priceStats, 0);
   const count = await countPhrase(locale, service, businesses.length);
+  const content = await getServiceContent(service.id, locale);
+  const seo = buildGuideCopy({
+    locale,
+    slug: service.slug_me,
+    serviceName,
+    where: guideWhere(locale, locative),
+    dbDescription: content.description,
+    dbFaq: content.faq,
+  });
   const faq: FaqItem[] = [];
   if (price && price.price_avg != null) {
     faq.push({
@@ -217,8 +231,7 @@ export async function ListingPage({
       }).trim(),
     });
   }
-  const content = await getServiceContent(service.id, locale);
-  faq.push(...content.faq);
+  faq.push(...seo.faq);
   faq.push({
     q: t("autoFaqContactQ", { service: serviceName.toLowerCase(), locative }),
     a: t("autoFaqContactA"),
@@ -263,7 +276,7 @@ export async function ListingPage({
         .filter(Boolean)
         .join(" ")
     : null;
-  const { tips, description } = content;
+  const { tips } = content;
 
   // Internal links only to indexable combinations (the rest are noindex).
   const otherCities = cities
@@ -473,29 +486,33 @@ export async function ListingPage({
 
       <div className="grid grid-cols-1 gap-12">
         <div className="space-y-12">
-          {description && (
-            <Section
-              title={t("aboutTitle", { service: serviceName.toLowerCase() })}
-            >
-              <p className="max-w-prose leading-relaxed text-muted-foreground">
-                {description}
-              </p>
-            </Section>
-          )}
-          <Section title={t("faqTitle")}>
-            <Faq items={faq} />
-          </Section>
-          {tips.length > 0 && (
-            <Section
-              title={t("tipsTitle", { service: serviceName.toLowerCase() })}
-            >
-              <ol className="list-decimal space-y-2 pl-5 leading-relaxed text-muted-foreground">
-                {tips.map((tip) => (
-                  <li key={tip}>{tip}</li>
-                ))}
-              </ol>
-            </Section>
-          )}
+          <ServiceSeo
+            aboutTitle={t("aboutTitle", {
+              service: serviceName.toLowerCase(),
+            })}
+            intro={seo.intro}
+            pricesTitle={tg("pricesTitle")}
+            pricesDisclaimer={tg("pricesDisclaimer")}
+            pricesFallback={tg("pricesFallback")}
+            prices={seo.prices}
+            locale={locale}
+            jobLabel={tg("job")}
+            rangeLabel={tg("range")}
+            faqTitle={t("faqTitle")}
+            faq={faq}
+          >
+            {tips.length > 0 && (
+              <Section
+                title={t("tipsTitle", { service: serviceName.toLowerCase() })}
+              >
+                <ol className="list-decimal space-y-2 pl-5 leading-relaxed text-muted-foreground">
+                  {tips.map((tip) => (
+                    <li key={tip}>{tip}</li>
+                  ))}
+                </ol>
+              </Section>
+            )}
+          </ServiceSeo>
         </div>
 
         <aside className="space-y-8">

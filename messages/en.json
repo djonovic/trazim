@@ -239,7 +239,17 @@
     "pageHeading": "Local services {place}",
     "popularIn": "Popular services in {locative}",
     "allIn": "All businesses in {locative}",
-    "settlements": "Towns & villages"
+    "settlements": "Towns & villages",
+    "guideTitle": "Services in {locative}",
+    "guideIntro": "{name} on Tražim gathers local providers. Among the services that already have profiles in {locative}, people most often look for {services}. Open a category, compare reviews and get in touch directly.",
+    "guideIntroEmpty": "Profiles for {name} are still being added. When they appear, you will see which services are available in {locative} and how to contact them directly."
+  },
+  "Guide": {
+    "pricesTitle": "Typical prices",
+    "pricesDisclaimer": "These figures are a rough guide for a usual job, not a quote and not an average from profiles. They often leave out materials, travel and urgent visits. Agree the final price with the provider before work starts, because every job is different.",
+    "pricesFallback": "This service has no single rate. A typical price depends on the size of the job, materials, distance and whether you need someone the same day. Compare the price lists on profiles and ask for a quote first. A number a business publishes is only a guide.",
+    "job": "Job",
+    "range": "Typical range"
   },
   "Footer": {
     "tagline": "Local services in Montenegro. Find, compare, contact.",

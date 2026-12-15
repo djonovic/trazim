@@ -239,7 +239,17 @@
     "pageHeading": "Majstori i usluge {place}",
     "popularIn": "Popularne usluge {locative}",
     "allIn": "Svi biznisi {locative}",
-    "settlements": "Mjesta"
+    "settlements": "Mjesta",
+    "guideTitle": "Usluge {locative}",
+    "guideIntro": "{name} na Tražim okuplja lokalne majstore i usluge. Među uslugama koje {locative} već imaju profile izdvajaju se {services}. Otvori kategoriju, uporedi recenzije i javi se direktno.",
+    "guideIntroEmpty": "Za {name} još skupljamo profile. Kad se pojave, ovdje ćeš vidjeti koje usluge rade {locative} i kako da se javiš direktno."
+  },
+  "Guide": {
+    "pricesTitle": "Okvirne cijene",
+    "pricesDisclaimer": "Iznosi su okvirni i važe za uobičajen posao, ne za ponudu i ne za prosjek iz profila. Često ne uključuju materijal, dolazak ni hitan termin. Konačnu cijenu dogovori sa majstorom prije početka rada, jer se poslovi razlikuju.",
+    "pricesFallback": "Za ovu uslugu nema jedne tarife. Okvirna cijena zavisi od obima, materijala, udaljenosti i toga da li je posao hitan. Uporedi cjenovnike na profilima i traži ponudu prije dogovora. Broj koji biznis sam upiše samo je orijentir.",
+    "job": "Posao",
+    "range": "Okvirno"
   },
   "Footer": {
     "tagline": "Lokalne usluge u Crnoj Gori. Pronađi, uporedi, kontaktiraj.",
